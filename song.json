@@ -11,8 +11,7 @@
     "Serviremos al Señor", "Ven a Mi Casa", "La Flor Más Hermosa", "Quiero Estar Presente",
     "Te Llamas Amor", "Ser un Adorador", "Hasta el Desierto", "La Luz del Día Llegará",
     "Fuiste Tú Mi Amanecer", "Al Creer en Ti",
-    "De Tal Manera", "Hoy Te Rindo Mi Ser", "Nada Imposible",
-    "El Padre Que Siempre Soñé", "Sopla"
+    "De Tal Manera", "Hoy Te Rindo Mi Ser", "Nada Imposible", "Sopla"
   ],
 
   "Abraham Zelada": [
@@ -24,8 +23,7 @@
     "En Su Templo", "Pecados Perdonados", "Eres Tú", "Alabemos al Creador",
     "De Mañana", "Guíame Señor", "Acuérdate de Tu Creador", "Tú Misericordia",
     "Allí Está Jesús", "Vive en Mí", "El Mismo de Ayer", "Resucitó",
-    "A Lo Suyo Vino", "Acuérdate", "No Hay Nadie Como Tú",
-    "Quiero Amarte Más", "Resucitó"
+    "A Lo Suyo Vino", "Acuérdate", "No Hay Nadie Como Tú"
   ],
 
   "Alejandro Alonso": [
@@ -127,10 +125,10 @@
   ],
   "Jorge Lozano": [
     "Señor, Llévame A Tus Atrios", "El León De La Tribu De Judá", "Eterno Amor",
-    "El Dios De Israel Es Poderoso", "Alto Precio", "Al Que Vive",
-    "Somos Un Pueblo", "Refleja Al Mundo", "Los Muros Caen", "Tuyo Soy",
+    "Alto Precio", "Al Que Vive",
+    "Somos Un Pueblo", "Refleja Al Mundo", "Tuyo Soy",
     "Mi Cristo", "Celebra Victorioso", "Mi Guía Él", "Cristo Es Mi Refugio",
-    "Más Que Vencedor", "Exáltate Señor", "Tu Dios Es Amor", "Cristo Eres Bello",
+    "Exáltate Señor", "Tu Dios Es Amor",
     "Omnipotente", "El Verbo Se Hizo Carne"
   ],
   "Jose Luis Reyes": [
@@ -348,7 +346,7 @@
     
     "Jehová Es Mi Luz (Salmo 27)", "Cien Ovejas", "Bajo Tus Alas",
     "Ave Aprisionada", "Bendice Alma Mía (Salmo 103)",
-    "Mi Iglesia", "He Visto A Dios", "Nací De Nuevo",
+    "He Visto A Dios", "Nací De Nuevo",
     "Gente Muy Sencilla", "Eres Tú",
     
     "Cielo Abierto", "Todo Lo Puedo", "Castillo Mío",
@@ -554,7 +552,6 @@
     "Se Creres Verás",
     "Inevitable",
     "Gracias Señor",
-    "Sol Da",
     
     "Al Pronunciar Su Nombre"
   ],
@@ -665,7 +662,7 @@
     "Se Me Escapa La Vida", "Columna De Nubes",
 
     
-    "Buscando Estoy", "El Reina", "Cerca De Ti",
+    "Buscando Estoy", "Cerca De Ti",
     "Recibid", "Amiga Mujer", "Cosas Nuevas",
 
     
@@ -675,7 +672,7 @@
     "Soy Un Bendecido", "Tu Misericordia", "Cuánto Te Amo",
 
     
-    "La Vid Verdadera", "Hijo De David"
+    "La Vid Verdadera"
   ],
   "Julio Melgar": [
     "Creo en Ti",
@@ -734,7 +731,6 @@
     "Se Abren Los Cielos",
     "Vivo Está",
     "Dios Proveerá",
-    "El Mar Abrirás",
     "El Mar Abrirás (feat. Oasis Ministry)",
     "Sopla Espíritu",
     "MARANATHA (Live)",
@@ -747,6 +743,147 @@
     "Atrápame a Ti",
     "Mi Luz",
     "Quiero Rendirme"
+  ],
+   "Barak": [
+    "La Tierra Canta", "Ven Espíritu Santo", "Dios Háblame",
+    "Todo Va Estar Bien", "Espíritu Santo", "Libre Soy",
+    "Danzar", "Tú Eres Rey", "Hasta Ver Tu Gloria",
+    "Con Poder", "Alfa y Omega", "Derrama de Tu Gloria",
+    "Vivo Estás", "Trae el Cielo Aquí", "Eres Dios",
+    "Apasionados", "Desciende Espíritu Santo", "Cantaremos de Tu Amor",
+    "Te Quiero Adorar", "Quiero Quedarme Contigo", "Sin Ti No Sé Vivir",
+    "Sumérgeme en Tu Gloria", "Yo Estoy Happy", "Allí Quiero Estar",
+    "Tu Amor", "Santo", "Dios Es Fiel", "Adoración",
+    "Adoración En el Espíritu", "Adoración En el Espíritu Santo",
+    "Adoración Santo", "Profetizaré",
+    "Nadie Como Tú", "Jericó", "Shekinah",
+    "Cuando Adoro", "Por la Fe", "Todo Va a Estar Bien",
+    "Fuego y Poder", "Mi Gran Amor", "Dios",
+    "Te Alabaré", "Eres Todopoderoso", "Rey de Reyes",
+    "Tu Presencia", "No Hay Nadie Como Tú", "Mi Deseo",
+    "Más de Ti", "Quiero Conocerte", "Levántate y Resplandece"
+  ],
+  "Stanislao Marino": [
+    "La Gran Tribulación", "No Hay Quien Te Vea y Viva", "Más Allá del Sol",
+    "Por Qué Te Alejas de Dios", "Bendice Tu Pueblo Señor", "Ya Tengo Lo Que Buscaba",
+    "El Camino del Evangelio", "Habla Por Mi Señor", "Cantemos Aleluya",
+    "Agradecimiento", "Nunca Me Ha Dejado", "Cuando Clamo a Ti",
+    "Las Bodas del Cordero", "Bendita Oración", "Mi Pensamiento Eres Tú",
+    "Te Alabo", "Sin Ti", "Las Cosas Viejas Pasaron",
+    "Hasta Aquí Me Ayudó Jehová", "Yo Te Redimí", "Escalando Peldaños",
+    "Amémonos de Corazón", "Puedo Confiar en el Señor", "Por Qué Te Abates",
+    "La Traición de Judas", "Cuando Vuelvas a Casa", "Qué Bueno Es el Señor",
+    "Malagradecido Soy", "Me Ha Tocado", "Quiero Amarte",
+    "Monte Calvario", "Hoy Más Que Nunca",
+    "Dios Está Aquí", "Acuérdate de Mí", "A Dónde Vas",
+    "Los Juicios de Dios", "Bartimeo el Ciego", "Salmo 51",
+    "Déjalo Que Se Mueva", "Cristo Te Limpió", "No Quites Tus Ojos de Mí",
+    "Libre en Cristo", "A Tu Presencia", "Yo Sé Que Él Vive",
+    "Porque Él Vive", "Eran Cien Ovejas", "Te Alabarán Oh Jehová Todos los Reyes",
+    "Mi Casa y Yo", "Grandes y Maravillosas Son Tus Obras", "Cuando Allá Se Pase Lista",
+    "Su Gloria Cubrió los Cielos", "A Mi Lado Está el Señor", "Cristo Vive en Mí",
+    "Es Tiempo Ya", "Dios No Te Ha Olvidado", "Jehova Es Mi Pastor",
+    "Yo Siento el Espíritu de Dios", "Mis Veinticinco Años", "Donde Va la Gente",
+    "Ese Es Mi Dios", "Alabarte Dios", "A Quién Iremos", "El Morador de la Tierra"
+  ],
+  "Los Clarines del Rey": [
+    "El Barco de Salvación", "Seguiré Adelante", "La Voz de Dios",
+    "El Dulce Nombre de Jesús", "Iba Jesús Predicando", "El Rey de Israel",
+    "Sé Fiel Ministro", "En Mi Juventud", "El Prisionero",
+    "Jesús y Zaqueo", "Digan Lo Que Digan", "Cristo Es el Capitán",
+    "A Mi Madre", "Crucificado", "Camino a Emaús",
+    "El Lirio de los Valles", "De Regreso", "Amigo Más Fiel",
+    "Canto Con Gozo", "Hoy Te Llama", "La Vid y los Pámpanos",
+    "Cuando Yo Era del Mundo", "No Te Reveles Hermano", "Ayúdame",
+    "Vuelve, Vuelve", "Mira al Señor", "Contigo Quiero Hablar",
+    "Sus Promesas No Pasarán", "Los Campos Blancos", "Por Amor Me Ha Rescatado",
+    "Decídete", "Salmo 8", "Cuando Jesús Descienda", "Ven a Cristo",
+    "Las Cosas del Ayer", "Alma Que Lloras", "Te Alabaré",
+    "Hubo Quien por Mis Culpas", "Con Rumbo al Cielo", "Nombre Admirable",
+    "Divino Compañero", "Morir por Cristo", "No Desmayes",
+    "Despierta Hermano", "Mi Padre Es un Rey", "Una Hermosa Ciudad",
+    "Ayúdame Señor", "Pide y Recibirás", "Hay un Nombre",
+    "Ahora Soy Feliz", "Sin Fe y Sin Esperanza", "Los Amigos de Jesús",
+    "Quién Irá", "No Puedo Explicar", "El Buen Samaritano",
+    "El Rey del Universo", "La Novia Celestial", "Ya Viene el Rey",
+    "Colombia Cristo Te Ama", "Los Que Se Fueron Con Cristo",
+    "Maestro de Galilea", "Plegaria", "Celebración Especial"
+  ],
+  "Generación 12": [
+    "Quiero Conocer a Jesús (Yeshua) / Nuestro Dios",
+    "Dios Incomparable",
+    "Vuelvo a Casa",
+    "Abres Camino",
+    "Gratitud",
+    "Ven y Lléname",
+    "Encontré",
+    "Cuán Grande Es Él",
+    "Todo Lo Haces Nuevo",
+    "Como En El Cielo",
+    "Dios de Avivamiento",
+    "Libre Soy",
+    "Tu Gloria",
+    "No Hay Otro Lugar",
+    "Con Tu Voz",
+    "Es Tu Amor",
+    "Ya No Vivo Yo",
+    "Nunca Me Avergonzaré",
+    "Tus Pensamientos",
+    "Eres Tú",
+    "Cristo Te Amo",
+    "Tus Caminos",
+    "La Sangre de Jesús",
+    "Cuanto Más Me Rindo",
+    "Gracias",
+    "Tu Nombre Santo Es",
+    "Revélame Tu Majestad",
+    "Milagros",
+    "Dios Es Fiel",
+    "Dios Conmigo Estás",
+    "Tu Reino Está Aquí",
+    "Obra de Tu Amor",
+    "Seamos Luz",
+    "Sana Nuestra Nación",
+    "Esto Es un Avivamiento",
+    "El Llamado",
+    "Emanuel",
+    "Nueva Nación",
+    "El Mundo Cambiará",
+    "Dentro de Mí",
+    "Por Su Sangre",
+    "Tú, Mi Dios",
+    "Me Rindo",
+    "No Hay Otro Dios",
+    "La Gloria de Dios",
+    "Todo Lo Que Respira",
+    "Eres Mi Fuerza",
+    "Mi Redentor Vive",
+    "Dios de Maravillas",
+    "Rey de Gloria",
+    "Canta al Señor",
+    "Tu Presencia",
+    "Más de Ti",
+    "No Hay Nadie Como Tú",
+    "Levántate y Resplandece",
+    "Mi Adoración",
+    "Quiero Estar Contigo",
+    "En Tu Presencia",
+    "Te Adoraré",
+    "Me Decidí por Ti",
+    "Quién Como Tú",
+    "Bienvenido",
+    "Ven Como Eres",
+    "Yo Te Seguiré",
+    "Nada Más",
+    "Para Siempre",
+    "Ahí Estás Tú",
+    "Hasta el Final",
+    "Somos Tu Iglesia",
+    "Tu Gracia",
+    "No Hay Nada Imposible",
+    "Creíste en Mí",
+    "Somos Uno",
+    "Despierta Mi Corazón"
   ]
 
 }
