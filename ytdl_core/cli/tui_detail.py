@@ -31,6 +31,7 @@ FAILURES = {
         "El servidor denegó el acceso al archivo. Puedes reintentar más tarde.",
     ),
     "drm": ("DRM", "La grabación está protegida por DRM."),
+    "unavailable": ("Fuente no disponible", "La fuente ya no da acceso a esta versión."),
     "no_match": ("Sin elección", "Ningún candidato superó la verificación de la grabación."),
     "model_error": ("Error de IA", "El modelo no pudo evaluar los candidatos."),
 }

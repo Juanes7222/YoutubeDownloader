@@ -21,7 +21,8 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Static
 
 from ..adaptive import EDITIONS, reason_text
-from ..matching import media_id, platform
+from ..editions import edition_tags
+from ..matching import media_id, platform, playlist_release_conflict, rule_key
 from ..utils import format_duration, normalize_title
 from .manual import (
     candidate_url,
@@ -53,6 +54,23 @@ class ReviewDownload:
     origin: str
     partial: bool
     installed: bool = False
+
+    @classmethod
+    def create(cls, args, review, pair, row, old, version, candidates):
+        job = cls(
+            pair,
+            dict(row),
+            old,
+            version,
+            [dict(item) for item in candidates if not item.get("local")],
+            uuid.uuid4().hex,
+            args.format,
+            str(args.quality),
+            review.key,
+            pair in review.partial,
+        )
+        review.history.reserve_change(job, job.payload())
+        return job
 
     @staticmethod
     def fingerprint(entry):
@@ -135,6 +153,96 @@ def identity(row):
     return platform(row), row.get("id")
 
 
+def comparison_order(rows, pair, old, rules, unavailable=None):
+    """Use available evidence before the original ranking, which breaks ties."""
+    reference = old.get("recording_id")
+    album = old.get("album") or rules.get("album")
+    duration = old.get("duration_seconds")
+
+    def order(row):
+        source, identifier = identity(row)
+        usable = True
+        try:
+            candidate_url(row)
+        except ValueError:
+            usable = False
+        return (
+            not usable or f"{source}:{identifier}" in rules.get("reject", ()),
+            bool(unavailable and source == unavailable[0] and identifier == unavailable[1]),
+            bool(playlist_release_conflict(row, rules)),
+            bool(
+                row.get("gates")
+                or row.get("review")
+                or row.get("edition_risk")
+                or (row.get("score") or 0) <= -9999
+            ),
+            not (reference and row.get("recording_id") == reference),
+            not (album and normalize_title(row.get("album") or "") == normalize_title(album)),
+            not (duration and row.get("duration") and abs(row["duration"] - duration) <= 5),
+            bool(unavailable and source == unavailable[0]),
+            normalize_title(row.get("title") or "") != normalize_title(pair[1]),
+            normalize_title(row.get("artist") or "") != normalize_title(pair[0]),
+        )
+
+    return sorted(rows, key=order)
+
+
+def quick_card(row, peer, pair, old, rule, accent, *, unavailable=None):
+    if not row:
+        return Text("Pulsa S para buscar más versiones.", style="dim")
+    result = Text(plain(row.get("title") or "Sin título") + "\n", style="bold")
+    duration = row.get("duration")
+    metadata = [
+        row.get("artist") or row.get("channel"),
+        row.get("source"),
+        format_duration(duration) if duration else None,
+    ]
+    result.append(" · ".join(plain(value) for value in metadata if value) + "\n\n", "dim")
+    own_fields, other_fields = attributes(row), attributes(peer or {})
+    for field in ("Edición", "Álbum", "Duración", "Idioma"):
+        value, other = own_fields[field], other_fields[field]
+        if value or other:
+            differs = peer and value != other
+            result.append(
+                f"{'≠ ' if differs else ''}{field}  ", "bold " + accent if differs else "dim"
+            )
+            result.append(plain(value or "Sin datos") + "\n")
+    evidence = []
+    if old.get("recording_id") and old["recording_id"] == row.get("recording_id"):
+        evidence.append("Mismo identificador de grabación")
+    if normalize_title(row.get("title") or "") == normalize_title(pair[1]):
+        evidence.append("Coincide el título")
+    if normalize_title(row.get("artist") or "") == normalize_title(pair[0]):
+        evidence.append("Coincide el intérprete declarado")
+    album = old.get("album") or rule.get("album")
+    if album and normalize_title(row.get("album") or "") == normalize_title(album):
+        evidence.append("Coincide el álbum")
+    if old.get("duration_seconds") and duration and abs(old["duration_seconds"] - duration) <= 5:
+        evidence.append("Duración cercana a la registrada")
+    alerts = [
+        reason_text(value)
+        for value in dict.fromkeys(filter(None, [*(row.get("gates") or []), row.get("review")]))
+    ]
+    if row.get("edition_risk"):
+        alerts.append("Edición dudosa")
+    if conflict := playlist_release_conflict(row, rule):
+        alerts.append(reason_text(conflict))
+    if unavailable and not row.get("local"):
+        if identity(row) == unavailable:
+            alerts.append("Versión con fallo de acceso")
+        elif platform(row) != unavailable[0]:
+            evidence.append("Disponible como candidato en otra fuente")
+    if not row.get("local"):
+        result.append("\n")
+        for message in evidence:
+            result.append("✓ " + plain(message) + "\n", accent)
+        for message in alerts:
+            result.append("! " + plain(message) + "\n", "yellow")
+        if not evidence or (alerts and len(evidence) < 2):
+            result.append("Coincidencia sin confirmar · escucha o pulsa S\n", "dim")
+    return result
+
+
 def decisions(row):
     out = Text()
     dims = row.get("dimensions") or {}
@@ -164,7 +272,10 @@ def attributes(row):
         "Título": row.get("title"),
         "Artista": row.get("artist"),
         "Idioma": row.get("language"),
-        "Edición": " · ".join(EDITIONS.get(k, k) for k in row.get("editions") or []),
+        "Edición": " · ".join(
+            EDITIONS.get(k, k)
+            for k in (row.get("editions") or edition_tags(row.get("title"), row.get("album")))
+        ),
         "Duración": format_duration(row["duration"]) if row.get("duration") else None,
         "Canal": row.get("channel"),
         "Álbum": row.get("album"),
@@ -288,26 +399,43 @@ class Compare(ModalScreen[dict]):
         select=False,
         manual_choices=None,
         background=None,
+        assisted=False,
+        unavailable=None,
+        auto_search=False,
+        seek_alternatives=False,
+        query_sources=None,
+        lookup=None,
     ):
         super().__init__()
         self.args, self.config, self.pair, self.old = args, config, pair, old
         self.manual_choices = manual_choices or {}
         self.background = background
+        self.assisted, self.unavailable, self.lookup = assisted, unavailable, lookup
+        self.auto_search = auto_search
+        self.seek_alternatives = seek_alternatives
+        self.query_sources = query_sources
+        self.review_rule = dict(config.SELECTION_RULES.get(rule_key(*pair), {}))
+        if not self.review_rule.get("_playlist_recording"):
+            self.review_rule.pop("youtube_id", None)
         self.path = Path(old["file_path"]) if old.get("file_path") else None
         self.version = file_version(self.path)
         self.rows = []
         if self.version:
             self.rows.append(local_choice(old))
-        self.merge(choices)
+        self.merge(
+            comparison_order(choices, pair, old, self.review_rule, unavailable)
+            if assisted
+            else choices
+        )
         # The inspector indexes the original results, before merge removes duplicates.
         i = 0
-        if not self.version and 0 <= initial < len(choices):
+        if not assisted and not self.version and 0 <= initial < len(choices):
             target = identity(choices[initial])
             i = next((j for j, row in enumerate(self.rows) if identity(row) == target), -1)
             if i < 0:
                 i, select = 0, False
         self.indices = [i, (i + 1) % max(1, len(self.rows)) if len(self.rows) > 1 else -1]
-        self.pinned = False
+        self.pinned = bool(assisted and self.version)
         self.play_start = 0.0
         self.play_seconds = 0.0
         self.retried = False
@@ -318,6 +446,8 @@ class Compare(ModalScreen[dict]):
         self.direct = failure and not self.readonly and self.version is None
         self.preselect = select and self.direct and 0 <= initial < len(choices)
         self.busy = self.explain = False
+        self.metadata = False
+        self.searching = False
         self.cancel = threading.Event()
         self.player = None
         self.listen_side = None
@@ -348,7 +478,9 @@ class Compare(ModalScreen[dict]):
         yield Static(id="notice")
         yield Input(
             id="query",
-            placeholder="Consulta de YouTube o Intro para ampliar la búsqueda automática",
+            placeholder="Ajusta la consulta o pulsa Intro para ampliar la búsqueda"
+            if self.assisted
+            else "Consulta de YouTube o Intro para ampliar la búsqueda automática",
         )
         with Horizontal(classes="controls"):
             for key, name in (
@@ -363,7 +495,7 @@ class Compare(ModalScreen[dict]):
         with Horizontal(classes="controls"):
             for key, name in (
                 ("searchMore", "S Buscar"),
-                ("model", "D Modelo"),
+                ("model", "D Evidencia" if self.assisted else "D Modelo"),
                 ("fingerprints", "H Huellas"),
                 ("pin", "F Fijar A"),
                 ("install", "R Confirmar"),
@@ -380,6 +512,12 @@ class Compare(ModalScreen[dict]):
         self.show_actions()
         if self.preselect:
             self.call_after_refresh(self.action_choose, 0)
+        elif (
+            self.lookup
+            and self.auto_search
+            and (not self.rows or (self.version and len(self.rows) == 1) or self.seek_alternatives)
+        ):
+            self.begin_search("")
         elif not self.rows or (not self.failure and len(self.rows) < 2):
             self.action_search()
         self.set_interval(0.4, self.poll_audio)
@@ -408,6 +546,8 @@ class Compare(ModalScreen[dict]):
                 self.message("Solo consulta · la simulación y la verificación no descargan audio")
             else:
                 self.message("Solo consulta · la canción sigue en proceso o ya tiene una grabación")
+        elif self.background:
+            self.message("1/2 Oír · A/B Elegir · Intro Confirmar · S Buscar · D Evidencia")
         elif self.direct:
             prefix = "El lote continúa · " if self.enqueue else ""
             self.message(
@@ -468,7 +608,9 @@ class Compare(ModalScreen[dict]):
         if not self.busy and event.cursor_row == self.indices[int(self.pinned)]:
             if self.chosen is None:
                 self.action_choose(int(self.pinned))
-            else:
+                if not self.assisted:
+                    return
+            if self.chosen is not None:
                 self.action_install()
 
     def on_resize(self, event):
@@ -515,7 +657,17 @@ class Compare(ModalScreen[dict]):
                 else ""
             )
             self.query_one("#card" + side, Static).update(
-                card(
+                quick_card(
+                    row,
+                    self.option(1 - i),
+                    self.pair,
+                    self.old,
+                    self.review_rule,
+                    accent,
+                    unavailable=self.unavailable,
+                )
+                if self.assisted and not self.explain and not self.metadata
+                else card(
                     row,
                     self.explain,
                     accent,
@@ -528,7 +680,11 @@ class Compare(ModalScreen[dict]):
             self.query_one("#pick" + side).disabled = not row or self.readonly
             self.query_one("#hear" + side).disabled = not row
         self.query_one("#pin", Button).disabled = len(self.rows) < 2
-        self.query_one("#model", Button).label = "D Ficha" if self.explain else "D Modelo"
+        self.query_one("#model", Button).label = (
+            ("D Modelo" if self.metadata else "D Resumen" if self.explain else "D Evidencia")
+            if self.assisted
+            else ("D Ficha" if self.explain else "D Modelo")
+        )
 
     def action_pin(self):
         if self.busy or len(self.rows) < 2:
@@ -592,7 +748,10 @@ class Compare(ModalScreen[dict]):
             self.busy = False
 
     def action_decisions(self):
-        self.explain = not self.explain
+        if self.assisted:
+            self.metadata, self.explain = not (self.metadata or self.explain), self.metadata
+        else:
+            self.explain = not self.explain
         self.refresh_cards()
 
     def action_choose(self, side):
@@ -602,7 +761,9 @@ class Compare(ModalScreen[dict]):
                 return
             self.chosen = side
             self.refresh_cards()
-            if self.direct:
+            if self.background:
+                self.message(f"Elegiste {'AB'[side]} · Intro o R abre la confirmación")
+            elif self.direct:
                 self.message(
                     f"Elegiste {'AB'[side]} · R o Intro confirmar descarga · Ctrl+D descarga directa"
                 )
@@ -623,10 +784,13 @@ class Compare(ModalScreen[dict]):
         if self.busy:
             return
         self.hide_input()
+        self.begin_search(event.value, refresh=True)
+
+    def begin_search(self, query, *, refresh=False):
         self.stop_audio()
-        self.busy = True
+        self.busy = self.searching = True
         self.message("Buscando alternativas…")
-        self.run_worker(self.find_more(event.value))
+        self.run_worker(self.find_more(query, refresh=refresh))
 
     def on_input_changed(self, event):
         event.stop()
@@ -635,14 +799,39 @@ class Compare(ModalScreen[dict]):
         self.query_one(Input).display = False
         self.query_one("#picklist" if self.failure and self.rows else "#paneA").focus()
 
-    async def find_more(self, query):
+    async def find_more(self, query, *, refresh=False):
         try:
-            items = await asyncio.to_thread(
-                more_candidates, self.pair, self.args, self.config, query
-            )
+            if self.lookup and not query.strip():
+                items = await self.lookup(refresh=refresh)
+            elif self.query_sources:
+                items = await asyncio.to_thread(
+                    more_candidates,
+                    self.pair,
+                    self.args,
+                    self.config,
+                    query,
+                    query_sources=self.query_sources,
+                )
+            else:
+                items = await asyncio.to_thread(
+                    more_candidates, self.pair, self.args, self.config, query
+                )
             n = len(self.rows)
             self.merge(items)
-            if self.rows and len(self.rows) > n:
+            if self.assisted:
+                fixed = self.option(0) if self.pinned else None
+                local = [row for row in self.rows if row.get("local")]
+                self.rows = local + comparison_order(
+                    [row for row in self.rows if not row.get("local")],
+                    self.pair,
+                    self.old,
+                    self.review_rule,
+                    self.unavailable,
+                )
+                first = self.rows.index(fixed) if fixed else 0
+                self.indices = [first, (first + 1) % len(self.rows) if len(self.rows) > 1 else -1]
+                self.chosen = None
+            elif self.rows and len(self.rows) > n:
                 self.chosen = None
                 if self.pinned:
                     self.indices[1] = n
@@ -653,13 +842,18 @@ class Compare(ModalScreen[dict]):
             if self.failure:
                 self.fill_list()
             self.refresh_cards()
-            self.message(
-                f"{len(self.rows) - n} alternativas nuevas · {len(self.rows)} en total · S Buscar más"
-            )
+            if not self.rows or (self.assisted and all(row.get("local") for row in self.rows)):
+                self.busy = False
+                self.action_search()
+                self.message("Sin coincidencias · ajusta la consulta o pulsa Esc para volver")
+            else:
+                self.message(
+                    f"{len(self.rows) - n} alternativas nuevas · {len(self.rows)} en total · S Buscar más"
+                )
         except Exception as error:
             self.message(f"No se pudo completar la búsqueda · {type(error).__name__}")
         finally:
-            self.busy = False
+            self.busy = self.searching = False
 
     def stop_audio(self):
         with self.lock:
@@ -801,20 +995,16 @@ class Compare(ModalScreen[dict]):
         def confirm(ok):
             if ok:
                 if self.background and not local:
-                    job = ReviewDownload(
-                        self.pair,
-                        dict(row),
-                        self.old,
-                        self.version,
-                        [dict(item) for item in self.rows if not item.get("local")],
-                        uuid.uuid4().hex,
-                        self.args.format,
-                        str(self.args.quality),
-                        self.background.key,
-                        self.pair in self.background.partial,
-                    )
                     try:
-                        self.background.history.reserve_change(job, job.payload())
+                        job = ReviewDownload.create(
+                            self.args,
+                            self.background,
+                            self.pair,
+                            row,
+                            self.old,
+                            self.version,
+                            self.rows,
+                        )
                     except ValueError as exc:
                         self.message(str(exc))
                         return
@@ -834,7 +1024,7 @@ class Compare(ModalScreen[dict]):
                 self.message("Verificando y guardando la selección…")
                 self.run_worker(self.commit(row))
 
-        if direct and self.direct and not local:
+        if direct and self.direct and not local and self.background is None:
             confirm(True)
             return
         self.app.push_screen(
@@ -898,7 +1088,7 @@ class Compare(ModalScreen[dict]):
         if self.query_one(Input).display:
             self.hide_input()
             self.message("Busca con S o vuelve con Esc")
-        elif not self.busy:
+        elif not self.busy or self.searching:
             self.stop_audio()
             self.dismiss(dict(mode="", rows=self.rows))
         else:

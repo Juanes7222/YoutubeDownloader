@@ -7,6 +7,7 @@ import csv
 import sqlite3
 import threading
 import time
+from copy import copy
 from collections import Counter, defaultdict, deque
 from pathlib import Path
 from queue import Empty
@@ -21,7 +22,7 @@ from textual.screen import ModalScreen
 from textual.theme import Theme
 from textual.widgets import Button, DataTable, Input, RichLog, Static, OptionList
 
-from ..matching import media_id, platform
+from ..matching import media_id, platform, playlist_release_conflict, rule_key
 from ..state import PRESENT_STATUSES, load_state
 from ..utils import normalize_title, sanitize_filename
 from .review import _feedback_lock, _play_clip, _stop_player, clip_length, clip_start_failed
@@ -31,8 +32,12 @@ from .tui_detail import FAILURES, details, label
 from .tui_events import Pair, TerminalEvents, failure_code, plain
 from .tui_review import (
     ReviewPass,
+    RETRYABLE,
+    UNAVAILABLE,
     download_error,
     reasons as review_reasons,
+    retry_choice,
+    review_action,
     review_card,
     review_items,
 )
@@ -58,12 +63,11 @@ F       Cambiar filtro en Descargas o Revisar grabaciones
 ⚠       Biblioteca conserva las alertas aunque el lote omita la canción
         Tu elección indica que ya confirmaste esa grabación
         Ejecución muestra el progreso y el resultado de este lote
-Intro   Ampliar el detalle    ·    Esc vuelve o limpia
+Intro   Acción recomendada en Revisión    ·    I abre el detalle
 [ ]     Comparar candidatos    ·    ↑ ↓ desplazan el detalle
 C       Comparación A/B, escuchar, buscar y elegir
 E       Ver fallidas · [ ] explorar · A elegir la resaltada
-        C abre la lista · ↑ ↓ cambiar A · 1/2 oír · S buscar más
-        Intro selecciona · R confirmar · Ctrl+D descarga directa
+        C compara · 1/2 oír · S buscar más · R confirmar
 < >     Ajustar el ancho del detalle
 Z       Ampliar tabla    ·    M modo simple    ·    T tema
 El panel indica ocupados/límite, plazas libres, cola y tiempo
@@ -74,6 +78,7 @@ R       Reintentar una descarga fallida sin reemplazar
 L       Escuchar o detener un fragmento del archivo local
 B       Revisión parcial (alertas y fallos) o completa
 J       Cambios en segundo plano y errores · J vuelve a la cola
+Ctrl+E  Reintentar fallidas con una versión confirmada en esta revisión
 Q y P   Guardar los cambios pendientes y salir · se reanudan al abrir
 A / X   Aceptar o rechazar sin borrar · C comparar o cambiar
 N       Marcar vista y avanzar sin aprobar la grabación
@@ -223,6 +228,7 @@ class Dashboard(App[None]):
                 ("d", "reviewed"),
                 ("j", "changes"),
                 ("ctrl+r", "reset_review"),
+                ("ctrl+e", "retry_review_batch"),
                 ("o", "autoplay"),
                 ("g", "activity"),
                 ("left_square_bracket", "candidate(-1)"),
@@ -233,7 +239,8 @@ class Dashboard(App[None]):
                 ("m", "simple"),
                 ("t", "themes"),
                 ("escape", "back"),
-                ("enter", "inspect"),
+                ("enter", "primary"),
+                ("i", "inspect"),
             )
         ],
     ]
@@ -372,6 +379,10 @@ class Dashboard(App[None]):
         self.review_reason = ""
         self.review = ReviewPass(args, self.history, self.songs)
         self.review_stop = threading.Event()
+        self.review_candidates: dict[tuple[Pair, str | None], list[dict]] = {}
+        self.review_searches: dict[tuple[Pair, str | None], asyncio.Task[list[dict]]] = {}
+        self.review_prefetch = None
+        self.failed_review_downloads: dict[Pair, tuple[str | None, Any]] = {}
         self.deferred = self.review.deferred
         self.fast = self.autoplay = False
         self.auto_timer = None
@@ -548,6 +559,8 @@ class Dashboard(App[None]):
 
     def on_unmount(self):
         self.stop_review_downloads()
+        for task in self.review_searches.values():
+            task.cancel()
         self.sink.stop()
         _stop_player(self.player)
         if self.initialized and self.args.review:
@@ -708,6 +721,14 @@ class Dashboard(App[None]):
                 labels.update(
                     detail="Esc Volver" if self.expanded else "↵ Detalle", compare="C A/B"
                 )
+                if editable and not self.expanded and key not in self.review.downloads:
+                    action = self.recommended_review_action(key)
+                    labels["detail"] = {
+                        "Reintentar versión elegida": "↵ Reintentar",
+                        "Buscar otra fuente": "↵ Alternativas",
+                        "Buscar versiones": "↵ Buscar",
+                        "Continuar": "↵ Continuar",
+                    }.get(action, "↵ Comparar")
                 if local and (not review or self.review.items[key]["path"]):
                     labels["listen"] = "L Parar" if self.playing == key else "L Oír"
                 if editable and self.review.items[key]["path"]:
@@ -1059,7 +1080,8 @@ class Dashboard(App[None]):
                 return Text(
                     "Cambio fallido · " + self.review.errors[key] + " · C para elegir", "yellow"
                 )
-            text.append("Intro · Detalle   ", self.current_theme.accent or "cyan")
+            action = self.recommended_review_action(key) if self.review_enabled() else "Detalle"
+            text.append(f"Intro · {action}   ", self.current_theme.accent or "cyan")
             text.append(plain(review_reasons(item)[0]))
         return text
 
@@ -1668,7 +1690,7 @@ class Dashboard(App[None]):
             return
         if self.view == 2 and not self.expanded:
             self.inspector.border_title = f"Ficha   {self.positions[key] + 1} / {len(self.keys)}"
-            self.inspector.border_subtitle = "Intro · Ficha completa"
+            self.inspector.border_subtitle = "I · Ficha completa"
             self.content.update(
                 review_card(
                     pair,
@@ -1676,6 +1698,7 @@ class Dashboard(App[None]):
                     self.current_theme.accent or "cyan",
                     self.review_done.get(key),
                     self.review.errors.get(key),
+                    self.recommended_review_action(key) if self.review_enabled() else None,
                 )
             )
             if not self.inspector.display:
@@ -1900,7 +1923,7 @@ class Dashboard(App[None]):
             self.action_listen()
 
     def on_data_table_row_selected(self, event):
-        self.action_inspect()
+        self.action_primary()
 
     def on_button_pressed(self, event):
         key = event.button.id
@@ -1930,7 +1953,7 @@ class Dashboard(App[None]):
             "restart": self.action_reset_review,
             "accept": lambda: self.action_judge(True),
             "reject": lambda: self.action_judge(False),
-            "detail": self.action_inspect,
+            "detail": self.action_primary,
             "prev": lambda: self.action_candidate(-1),
             "next": lambda: self.action_candidate(1),
         }
@@ -2147,7 +2170,198 @@ class Dashboard(App[None]):
         self.summary()
         return True
 
-    def action_compare(self, *, select=False):
+    def review_retry(self, pair):
+        if pair in self.review.downloads or pair in self.history.busy_changes:
+            return None
+        item = self.review.items[pair]
+        if pair in self.review.errors:
+            code, job = self.failed_review_downloads.get(pair, (None, None))
+            if code not in RETRYABLE or job is None or job.version or item["entry"] != job.old:
+                return None
+            rule = self.config.SELECTION_RULES.get(rule_key(*pair), {})
+            row = job.row
+            if f"{platform(row)}:{media_id(row)}" in rule.get(
+                "reject", ()
+            ) or playlist_release_conflict(row, rule):
+                return None
+            return row
+        return retry_choice(
+            pair,
+            item,
+            self.config.SELECTION_RULES,
+            self.manual_choices,
+            self.choices.get(pair, []),
+        )
+
+    def recommended_review_action(self, pair):
+        done = pair in self.review_done
+        return review_action(
+            self.review.items[pair],
+            None if done else self.review_retry(pair),
+            done,
+            failure=self.review_failure(pair),
+        )
+
+    def action_primary(self):
+        key = self.selected()
+        if self.expanded or not key or not self.review_enabled():
+            self.action_inspect()
+        elif key in self.review.downloads:
+            self.action_inspect()
+        elif (row := self.review_retry(key)) and key not in self.review_done:
+            if job := self.reserve_review_retry(key, row):
+                self.queue_review_download(job, self.keys)
+        elif self.recommended_review_action(key) == "Continuar":
+            self.action_seen()
+        else:
+            self.action_compare(auto_search=True)
+
+    def reserve_review_retry(self, pair, row):
+        from .manual import file_version
+        from .tui_compare import ReviewDownload
+
+        item = self.review.items[pair]
+        old = item["entry"]
+        try:
+            if file_version(Path(old["file_path"]) if old.get("file_path") else None):
+                raise ValueError("Hay un archivo en el destino. Comprueba la ficha con F5.")
+            return ReviewDownload.create(self.args, self.review, pair, row, old, None, [row])
+        except (OSError, ValueError) as exc:
+            self.notify(plain(exc), severity="warning")
+
+    def action_retry_review_batch(self):
+        if not self.review_enabled():
+            return
+        waiting = self.review.waiting() - self.deferred
+        pairs = [
+            pair
+            for pair, item in self.review.items.items()
+            if pair in waiting
+            and (item["kind"] == "failed" or pair in self.review.errors)
+            and self.review_retry(pair)
+        ]
+        if not pairs:
+            self.notify("No hay fallidas con una versión confirmada para reintentar")
+            return
+
+        def confirm(ok):
+            if not ok or not self.review_enabled():
+                return
+            start = not self.review.downloads
+            count = 0
+            for pair in pairs:
+                if (row := self.review_retry(pair)) and (
+                    job := self.reserve_review_retry(pair, row)
+                ):
+                    self.choices[pair] = job.candidates
+                    self.review.enqueue(job, save=False)
+                    count += 1
+            if count:
+                self.review.save()
+                self.note(f"{count} reintentos en cola · J para verlos")
+                self.notify(f"{count} reintentos en cola · J para verlos")
+                self.rebuild()
+                self.summary()
+                if start:
+                    self.start_review_downloads()
+
+        examples = "\n".join(f"• {plain(pair[1])}" for pair in pairs[:5])
+        if len(pairs) > 5:
+            examples += f"\n… y {len(pairs) - 5} más"
+        self.push_screen(
+            Dialog(
+                f"¿Reintentar {len(pairs)} descargas con la versión que ya elegiste?\n\n{examples}",
+                "Poner en cola",
+            ),
+            confirm,
+        )
+
+    def review_failure(self, pair):
+        if pair in self.review.errors and pair in self.failed_review_downloads:
+            return self.failed_review_downloads[pair][0]
+        return self.review.items[pair]["row"].get("failure_code")
+
+    def unavailable_recording(self, pair):
+        item = self.review.items[pair]
+        if self.review_failure(pair) in UNAVAILABLE:
+            attempt = self.failed_review_downloads.get(pair) if pair in self.review.errors else None
+            old = attempt[1].row if attempt else item["entry"]
+            if media_id(old) or old.get("source"):
+                return platform(old), media_id(old)
+        return None
+
+    def review_search_key(self, pair):
+        failed = self.unavailable_recording(pair)
+        return pair, failed[0] if failed else None
+
+    def review_sources(self, unavailable):
+        alternatives = [
+            source for source in self.args.sources if platform({"source": source}) != unavailable
+        ]
+        return alternatives or self.args.sources
+
+    async def lookup_review_candidates(self, key, *, refresh=False):
+        from .manual import more_candidates
+
+        if not refresh and key in self.review_candidates:
+            return self.review_candidates[key]
+        if key not in self.review_searches:
+            pair, unavailable = key
+            options = copy(self.args)
+            options.sources = self.review_sources(unavailable)
+
+            async def lookup():
+                try:
+                    rows = await asyncio.to_thread(more_candidates, pair, options, self.config, "")
+                    if len(self.review_candidates) >= 24:
+                        self.review_candidates.pop(next(iter(self.review_candidates)))
+                    self.review_candidates[key] = rows
+                    return rows
+                finally:
+                    self.review_searches.pop(key, None)
+
+            task = asyncio.create_task(lookup())
+            # The comparison may close while this search is still useful to the next visit.
+            task.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+            self.review_searches[key] = task
+        return await asyncio.shield(self.review_searches[key])
+
+    def prepare_review_candidates(self, keys):
+        if not self.review_enabled() or self.closing:
+            return
+        if self.review_prefetch and not self.review_prefetch.is_finished:
+            return
+        for pair in keys:
+            item = self.review.items.get(pair)
+            if (
+                not item
+                or pair in self.review_done
+                or pair in self.deferred
+                or pair in self.review.downloads
+                or pair in self.review.external
+                or item["kind"] == "local"
+                or self.review_retry(pair)
+                or self.choices.get(pair)
+            ):
+                continue
+            key = self.review_search_key(pair)
+            if key in self.review_candidates or key in self.review_searches:
+                continue
+
+            async def prepare():
+                await asyncio.sleep(0.4)
+                if self.closing or pair in self.review_done or pair in self.review.downloads:
+                    return
+                try:
+                    await self.lookup_review_candidates(key)
+                except Exception:
+                    # The comparison can retry with a new query if opened.
+                    pass
+
+            self.review_prefetch = self.run_worker(prepare(), group="review-prefetch")
+            break
+
+    def action_compare(self, *, select=False, auto_search=False):
         from .tui_compare import Compare
 
         key = self.selected()
@@ -2158,6 +2372,7 @@ class Dashboard(App[None]):
             self.notify("Ya hay un cambio en curso · J para verlo")
             return
         reviewing = self.view == 2
+        assisted = self.review_enabled()
         failure = (
             not self.review.items[key]["path"] if reviewing else self.can_choose(pair, current)
         )
@@ -2171,6 +2386,9 @@ class Dashboard(App[None]):
             if failure and self.view == 1 and self.mode == "Descarga"
             else self.choices.get(pair) or self.history.choices(pair)
         )
+        search_key = self.review_search_key(pair) if assisted else None
+        if search_key in self.review_candidates:
+            candidates = [*candidates, *self.review_candidates[search_key]]
         _stop_player(self.player)
         self.player = self.playing = None
         readonly = (self.running or self.view == 4) and not live and (reviewing or not failure)
@@ -2226,10 +2444,22 @@ class Dashboard(App[None]):
             else None,
             failure=failure,
             background=self.review if self.review_enabled() else None,
+            assisted=assisted,
+            unavailable=self.unavailable_recording(pair) if assisted else None,
+            auto_search=auto_search,
+            seek_alternatives=assisted and self.review_failure(pair) in UNAVAILABLE,
+            query_sources=self.review_sources(search_key[1]) if search_key else None,
+            lookup=(
+                lambda refresh=False: self.lookup_review_candidates(search_key, refresh=refresh)
+            )
+            if assisted
+            else None,
             manual_choices=self.manual_choices,
             select=select and (self.view == 4 or (self.view == 1 and bool(self.choices.get(pair)))),
         )
         self.push_screen(comparison, finish)
+        if assisted and pair in before:
+            self.prepare_review_candidates(before[before.index(pair) + 1 :])
 
     def additional_changes(self, items):
         # J is library-wide. Keep other lists' songs out of this list's progress.
@@ -2334,6 +2564,10 @@ class Dashboard(App[None]):
                     return
                 self.closing = False
                 self.discard_change(job.token)
+                self.failed_review_downloads[pair] = (
+                    failure_code({"status": "failed", "reason": str(exc)}),
+                    job,
+                )
                 self.review.errors[pair] = download_error(exc)
                 if pair not in self.review.external:
                     self.review.partial.add(pair)
@@ -2343,6 +2577,7 @@ class Dashboard(App[None]):
                 self.note(message, True)
                 self.notify(message + " · J para revisar", severity="error")
             else:
+                self.failed_review_downloads.pop(pair, None)
                 mode = "Reemplazo" if backup or (job.installed and job.version) else "Selección"
                 self.previous.pop(pair, None)
                 self.refresh_decision(pair, entry, replacement=True)
@@ -2584,6 +2819,7 @@ class Dashboard(App[None]):
             self.render_detail()
             if self.autoplay and self.review.items[next_key]["path"]:
                 self.action_listen()
+            self.prepare_review_candidates([next_key, *following])
         elif self.keys:
             self.notify("Fin de esta selección · revisa las aplazadas o cambia el filtro")
         if not self.keys:
@@ -2848,6 +3084,7 @@ class Dashboard(App[None]):
                 ("Aplazar o retomar", self.action_defer),
                 ("Deshacer", self.action_undo),
                 ("Filtrar por motivo", self.choose_reason),
+                ("Reintentar fallidas con versión confirmada", self.action_retry_review_batch),
             ]:
                 yield SystemCommand(title, "Grabaciones", cmd)
         for title, cmd in [

@@ -11,12 +11,74 @@ from pathlib import Path
 from rich.text import Text
 
 from ..active_review import priority
-from ..matching import media_id, platform
+from ..matching import media_id, platform, rule_key, playlist_release_conflict
 from ..state import PRESENT_STATUSES
 from ..utils import format_duration
-from .review_status import file_missing, manually_confirmed, recording_confirmed
+from .manual import candidate_url
+from .review_status import file_missing, manually_confirmed, prior_choice, recording_confirmed
 from .tui_detail import FAILURES
 from .tui_events import failure_code, plain
+
+RETRYABLE = {"connection_reset", "timeout", "server_error", "http_429"}
+UNAVAILABLE = {"http_403", "drm", "unavailable"}
+
+
+def retry_choice(pair, item, rules, history, candidates):
+    """Select an exact, previously approved recording for a missing download."""
+    if item["path"] or item["kind"] not in ("failed", "missing"):
+        return None
+    if item["kind"] == "failed" and item["row"].get("failure_code") not in RETRYABLE:
+        return None
+    entry = item["entry"]
+    rule = rules.get(rule_key(*pair), {})
+    options = {f"{platform(row)}:{media_id(row)}": row for row in candidates if media_id(row)}
+    actual = f"{platform(entry)}:{media_id(entry)}" if media_id(entry) else None
+    if actual and manually_confirmed(entry):
+        options[actual] = dict(options.get(actual, {}), id=media_id(entry), source=platform(entry))
+    approved = (
+        [actual]
+        if actual
+        else [
+            history.get(rule_key(*pair)),
+            *(
+                event.get("media")
+                for event in reversed(rule.get("history", ()))
+                if event.get("accepted")
+            ),
+            *(
+                code
+                for code in rule.get("accept", ())
+                if code == f"youtube:{rule.get('youtube_id')}"
+            ),
+        ]
+    )
+    if not actual and len(rule.get("accept", ())) == 1:
+        approved.extend(rule["accept"])
+    for code in dict.fromkeys(filter(None, approved)):
+        source, _, identifier = code.partition(":")
+        row = options.get(code, dict(id=identifier, source=source))
+        if code in rule.get("reject", ()) or playlist_release_conflict(row, rule):
+            continue
+        if not (code == actual and manually_confirmed(entry)) and not prior_choice(
+            row, pair, rules, history
+        ):
+            continue
+        try:
+            candidate_url(row)
+        except ValueError:
+            continue
+        return {"title": entry.get("source_title") or pair[1], **row}
+    return None
+
+
+def review_action(item, retry=None, completed=False, *, failure=None):
+    if retry:
+        return "Reintentar versión elegida"
+    if failure in UNAVAILABLE:
+        return "Buscar otra fuente"
+    if item["kind"] == "local" and manually_confirmed(item["row"]) and not completed:
+        return "Continuar"
+    return "Comparar" if item["path"] else "Buscar versiones"
 
 
 def download_error(exc):
@@ -45,7 +107,7 @@ def reasons(item):
     return specific or ["El selector no pudo confirmar esta versión"]
 
 
-def review_card(pair, item, accent, decision=None, error=None):
+def review_card(pair, item, accent, decision=None, error=None, action=None):
     row = item["row"]
     card = Text()
     card.append(plain(pair[1]) + "\n", "bold")
@@ -90,6 +152,8 @@ def review_card(pair, item, accent, decision=None, error=None):
     else:
         hint = "C  Elegir versión    S  Aplazar"
     card.append("\n" + hint, accent)
+    if action:
+        card.append("\nIntro  " + action + "    I  Detalle", "bold " + accent)
     return card
 
 
@@ -262,13 +326,14 @@ class ReviewPass:
             return self.partial
         return self.items.keys() - self.external if self.external else self.items.keys()
 
-    def enqueue(self, job):
+    def enqueue(self, job, *, save=True):
         pair = job.pair
         self.downloads[pair] = job
         self.errors.pop(pair, None)
         self.deferred.discard(pair)
         self.done.pop(pair, None)
-        self.save()
+        if save:
+            self.save()
 
     def waiting(self):
         return self.scope_keys() - self.done.keys() - self.downloads.keys()

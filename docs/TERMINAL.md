@@ -238,8 +238,8 @@ avanzando mientras escuchas las opciones y descargas la que prefieres.
 4. Comprueba el canal y el identificador. **Intro** selecciona la fila,
    **A** o **B** seleccionan una ficha. **R** o un segundo **Intro** abren la
    confirmación. En el diálogo, **Intro** confirma y **Esc** cancela.
-   Solo para una fallida sin archivo, **Ctrl+D** descarga la
-   selección directamente (o la fila activa si todavía no has elegido).
+   En Descargas, **Ctrl+D** descarga directamente una fallida sin archivo
+   mediante la selección o la fila activa.
 5. La fila sale de **Fallidas** al entrar en la cola manual. Pulsa **E**
    para volver a todas las canciones. Puedes seguir eligiendo mientras se
    procesan las selecciones anteriores. Cuando la grabación se guarda,
@@ -350,10 +350,19 @@ El formulario y la pestaña de revisión después de una descarga empiezan en
 **Parcial**. El comando `ytdl review` abre **Completa** en el panel. Para
 limitarlo usa `--review-scope partial` o `--review-only-suspects`.
 
-La ficha muestra el motivo, el título publicado y la fuente cuando se conocen.
-**Intro** amplía el detalle. Pulsa **C** para comparar, buscar otra versión
-o elegir una grabación para una descarga fallida. **Esc** vuelve a la canción
-sin cambiarla. Una elección confirmada avanza a la siguiente ficha.
+La ficha muestra el motivo y la acción recomendada. **Intro** reintenta la
+versión confirmada si hubo un fallo temporal, busca alternativas si la fuente
+falló o abre la comparación si hay que decidir. Si ya habías confirmado el
+archivo local, **Intro** marca la ficha como vista y avanza. **I** abre el
+detalle completo y **C** abre la comparación en cualquier ficha editable.
+
+La comparación prioriza las diferencias de edición, álbum y duración.
+**1** y **2** alternan los fragmentos. **D** abre la evidencia completa y el
+detalle del modelo. Pulsa **A** o **B** para elegir y **Intro** para abrir
+la confirmación. Si la canción falló y carece de archivo, **Ctrl+D** también
+abre ese diálogo.
+**S** permite ajustar la consulta si las propuestas son insuficientes.
+El panel prepara candidatos de la próxima canción mientras revisas la actual.
 
 Al elegir otra versión, puedes seguir revisando mientras se descarga en
 segundo plano. Los cambios se procesan de uno en uno, en el orden en que
@@ -362,6 +371,9 @@ guarda la nueva versión.
 
 - **J** muestra la descarga activa, las que esperan y los cambios fallidos.
   Vuelve a pulsar **J** para recuperar tu filtro y posición.
+- **Ctrl+E** reintenta en lote las fallidas del alcance actual que admiten
+  reintento y tienen una versión ya confirmada. Las canciones que requieren
+  elegir una versión siguen pendientes de revisión.
 - Si falla un cambio, se conserva el archivo anterior y la canción vuelve
   a la lista. Pulsa **C** para volver a elegir una versión.
 - **Q** y luego **P** guarda la cola y cierra el panel. Con **Q** e **Intro**
@@ -481,7 +493,8 @@ Usa **←** y **→** para cambiar de botón antes de pulsar **Intro**.
 | `Q` | Salir. Si el lote sigue activo se pide confirmación y se espera a las canciones en curso |
 | `Q` y luego `P` | Cerrar con cambios de revisión pendientes y reanudarlos al volver |
 | `F5` | Recargar el estado y el historial al terminar el lote |
-| Intro, Esc | Ampliar el inspector y volver a la tabla |
+| Intro, I, Esc | Ejecutar la acción recomendada en Revisión, ampliar el inspector y volver a la tabla |
+| `Ctrl+E` | Reintentar las fallidas de Revisión con versión confirmada |
 | `Z`, `<`, `>` | Ampliar la tabla o cambiar el ancho del inspector |
 | `M`, `T` | Alternar detalle simple o avanzado y cambiar el tema de la sesión |
 | `?`, Ctrl+P | Ver ayuda y abrir la paleta de comandos |
@@ -491,7 +504,7 @@ durante la sesión. **Esc** cierra el detalle, limpia la búsqueda, sale de la
 ampliación, quita el filtro o regresa a la pestaña anterior, en ese orden.
 El registro aparece al recibir avisos. **G** permite abrirlo o cerrarlo.
 
-En ventanas de menos de 94 columnas, Intro abre el inspector a pantalla completa.
+En ventanas de menos de 94 columnas, **I** abre el inspector a pantalla completa.
 Por debajo de 25 filas se oculta el registro inferior. El encabezado muestra el
 uso del equipo y, si hay espacio, la transferencia de las descargas y el tiempo
 medio de inferencia de las canciones terminadas. Los datos de GPU y VRAM

@@ -28,6 +28,7 @@ SONGS = {ARTIST: TITLES}
 @pytest.fixture
 def folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("ytdl_core.cli.manual.more_candidates", lambda *args: [])
     (tmp_path / "song.json").write_text(json.dumps(SONGS), encoding="utf8")
     records = {}
     for i, title in enumerate(TITLES):
@@ -92,6 +93,117 @@ def pending_changes(folder):
         return db.execute(
             "SELECT song,token,payload FROM review_downloads ORDER BY rowid"
         ).fetchall()
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_review_retries_only_an_approved_recording(folder, monkeypatch, batch):
+    state = load_state(folder)
+    known = (ARTIST, "Fallida")
+    state["downloads"]["Grupo::Fallida"] = dict(
+        status="failed", reason="HTTP Error 503", final_candidate_id="abcdefghijk", source="youtube"
+    )
+    save_state(state, folder)
+    record_retry_queue(folder, [DownloadResult(ARTIST, "Cola", status="failed", reason="timeout")])
+    picks = []
+    release = threading.Event()
+
+    def install(args, config, pair, row, old, version):
+        picks.append((pair, row["id"]))
+        assert release.wait(10)
+        raise ValueError("timeout")
+
+    monkeypatch.setattr("ytdl_core.cli.tui_compare.install_choice", install)
+    monkeypatch.setattr("ytdl_core.cli.manual.more_candidates", lambda *args: [])
+
+    async def run():
+        app = open_session(folder)
+        app.config.SELECTION_RULES = {"grupo::fallida": {"accept": ["youtube:abcdefghijk"]}}
+        async with app.run_test() as pilot:
+            try:
+                await pilot.press("down", "down")
+                assert app.selected() == known
+                assert app.recommended_review_action(known) == "Reintentar versión elegida"
+                await pilot.press("ctrl+e", "escape")
+                assert not app.review.downloads
+                await pilot.press(*(["ctrl+e", "enter"] if batch else ["enter"]))
+                assert list(app.review.downloads) == [known]
+                assert (ARTIST, "Cola") in app.keys
+                await wait_for(pilot, lambda: bool(picks))
+            finally:
+                release.set()
+            await wait_for(pilot, lambda: not app.review.downloads)
+            assert picks == [(known, "abcdefghijk")]
+            assert known in app.review.errors
+            assert known not in app.review_done
+            assert app.recommended_review_action(known) == "Reintentar versión elegida"
+
+    asyncio.run(run())
+
+
+def test_access_failure_searches_other_sources_without_queueing(folder, monkeypatch):
+    state = load_state(folder)
+    pair = (ARTIST, "Fallida")
+    state["downloads"]["Grupo::Fallida"].update(
+        source="youtube",
+        final_candidate_id="abcdefghijk",
+    )
+    save_state(state, folder)
+    searched = Mock(return_value=[dict(id="12345", title="Fallida", source="soundcloud")])
+    monkeypatch.setattr("ytdl_core.cli.manual.more_candidates", searched)
+
+    async def run():
+        app = open_session(folder)
+        async with app.run_test() as pilot:
+            await pilot.press("down", "down", "enter")
+            comp = app.screen
+            assert isinstance(comp, Compare)
+            await wait_for(pilot, lambda: comp.option(0) is not None)
+            call = next(call for call in searched.call_args_list if call.args[0] == pair)
+            assert call.args[1].sources == ["soundcloud"]
+            assert comp.option(0)["id"] == "12345"
+            assert not pending_changes(folder)
+
+    asyncio.run(run())
+
+
+def test_review_prepares_next_candidates_and_keeps_confirmation(folder, monkeypatch):
+    asked = []
+    wanted = dict(id="abcdefghijk", title="Cola", source="youtube", artist=ARTIST, duration=180)
+    other = dict(id="ABCDEFGHIJK", title="Cola (En vivo)", source="youtube", duration=218)
+
+    def search(pair, args, config, query):
+        asked.append((pair, query))
+        return [other, wanted] if pair == (ARTIST, "Cola") else []
+
+    install = Mock()
+    monkeypatch.setattr("ytdl_core.cli.manual.more_candidates", search)
+    monkeypatch.setattr("ytdl_core.cli.tui_compare.install_choice", install)
+
+    async def run():
+        app = open_session(folder)
+        known = (ARTIST, "Fallida")
+        pair = (ARTIST, "Cola")
+        app.choices[known] = [dict(id="01234567891", title="Fallida", source="youtube")]
+        async with app.run_test(size=(100, 26)) as pilot:
+            await pilot.press("down", "down", "c")
+            assert isinstance(app.screen, Compare)
+            await wait_for(pilot, lambda: (pair, None) in app.review_candidates)
+            await pilot.press("escape", "down", "enter")
+            comp = app.screen
+            assert isinstance(comp, Compare)
+            assert comp.option(0)["id"] == wanted["id"]
+            assert "Coincide el título" in comp.query_one("#cardA").content.plain
+            assert comp.option(1)["id"] == other["id"]
+            await pilot.press("ctrl+d")
+            assert app.screen is not comp and not app.review.downloads
+            assert not install.called
+            await pilot.press("escape", "b", "enter")
+            assert app.screen is not comp and not app.review.downloads
+            await pilot.press("escape")
+            assert app.screen is comp and not install.called
+            assert asked.count((pair, "")) == 1
+
+    asyncio.run(run())
 
 
 def test_unwritable_queue_keeps_the_selection_open(folder, monkeypatch):

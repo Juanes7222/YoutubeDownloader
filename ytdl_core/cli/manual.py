@@ -69,7 +69,7 @@ def local_choice(row):
     )
 
 
-def more_candidates(pair, args, config, query):
+def more_candidates(pair, args, config, query, *, query_sources=None):
     conf = copy.copy(config)
     conf.DEEP_SEARCH = True
     # Review must be able to find alternatives to an earlier explicit selection.
@@ -91,9 +91,10 @@ def more_candidates(pair, args, config, query):
             proxy=args.proxy,
             config=conf,
         )
-        raw = search_with_variants(*pair, "youtube", search_opts, queries=[query.strip()])
-        for entry in raw:
-            entry["_source"] = "youtube"
+        raw = []
+        for source in query_sources or ("youtube",):
+            results = search_with_variants(*pair, source, search_opts, queries=[query.strip()])
+            raw.extend(dict(entry, _source=source) for entry in results)
         ranked = rank_results(raw, *pair, None, conf, args.min_duration, args.max_duration)
     else:
         _, ranked, _ = preview_search(*pair, opts, conf)

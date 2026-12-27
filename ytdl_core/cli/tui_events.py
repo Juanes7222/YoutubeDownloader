@@ -38,6 +38,8 @@ def failure_code(row):
         return "no_match"
     if "drm protected" in reason:
         return "drm"
+    if any(fragment in reason for fragment in ("video unavailable", "private video", "has been removed")):
+        return "unavailable"
     code = classify(reason)
     return code if code in CAUSES else None
 
