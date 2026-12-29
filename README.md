@@ -1,19 +1,65 @@
 # ytdl-core
 
-Batch audio downloader with composite scoring, AcoustID fingerprint verification, and MusicBrainz enrichment.
+Batch audio downloader for building and checking music libraries. It searches multiple sources, ranks candidate recordings, verifies audio fingerprints, and can enrich tags with MusicBrainz.
+
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Usage](#usage)
+- [Terminal dashboard](#terminal-dashboard)
+- [Profiles](#profiles)
+- [Development](#development)
+- [Documentation and help](#documentation-and-help)
+- [License](#license)
 
 ## Features
 
-* Batch audio downloading capabilities.
-* Composite scoring mechanism to ensure high accuracy when selecting tracks.
-* AcoustID fingerprint verification for robust audio identification.
-* MusicBrainz integration for metadata enrichment and curation.
-* Extensible and user-friendly Command Line Interface.
+* Batch downloads from YouTube and YouTube Music, with candidate search and ranking.
+* Optional decision models (Kev, Decider, or Jev) for ambiguous recording choices.
+* AcoustID fingerprint checks, metadata checks, retries, and local review tools.
+* Optional MusicBrainz enrichment, profiles, caching, and a terminal dashboard.
 
 ## Requirements
 
 * Python 3.11 or higher.
-* FFmpeg (required by yt-dlp and pydub for audio processing).
+* FFmpeg available on `PATH` for audio conversion and fingerprint checks. Install it with your system package manager, or use the [official FFmpeg download page](https://ffmpeg.org/download.html) on Windows.
+* An internet connection for search and download operations.
+
+## Quick start
+
+Clone the repository and create an isolated Python environment:
+
+```bash
+git clone https://github.com/Juanes72/YoutubeDownloader.git
+cd YoutubeDownloader
+python -m venv .venv
+```
+
+Activate the environment (`.venv\Scripts\Activate.ps1` in PowerShell, or `source .venv/bin/activate` on macOS/Linux), then install the project:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install .
+```
+
+Check the available commands and options:
+
+```bash
+ytdl --help
+ytdl download --help
+```
+
+Preview candidate searches without downloading audio:
+
+```bash
+ytdl --file song.json --dry-run --sources youtube
+```
+
+The input is a JSON playlist. `song.json` is the repository's example playlist; replace it with your own file as needed. Use `ytdl download song.json --skip-existing` to start a batch after reviewing the preview.
+
+The default heuristic works without a decision model. Kev and Decider run locally and can be selected with `--kev` or `--decider`. Jev uses Vercel AI Gateway and requires `AI_GATEWAY_API_KEY` in the environment. For example, in PowerShell set it for the current session with `$env:AI_GATEWAY_API_KEY = "your-key"`; in macOS/Linux use `export AI_GATEWAY_API_KEY="your-key"`.
 
 ## Project layout
 
@@ -25,15 +71,13 @@ Batch audio downloader with composite scoring, AcoustID fingerprint verification
 
 ## Installation
 
-You can install the package locally using `pip`:
+Install the package from the repository root with `pip`:
 
 ```bash
-# Basic installation
-pip install .
-
-# Installation with CLI and Developer dependencies
-pip install ".[cli,dev]"
+python -m pip install .
 ```
+
+For development, use `python -m pip install -e ".[dev]"` to install the editable package and its test and lint tools.
 
 ## Usage
 
@@ -342,6 +386,23 @@ release, the rest are answered from that release's tracklist — two throttled
 calls for a whole album instead of one per song, and an exact tracklist rather
 than a search-ranked guess.
 
+## Development
+
+Install the development dependencies with:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+Run the automated test suite with `python -m pytest -q`. The `tests/` directory contains the unit and integration tests. Ruff and mypy are included in the development extra for linting and type checks.
+
+## Documentation and help
+
+* [Terminal dashboard guide](docs/TERMINAL.md) and [interface notes](docs/INTERFAZ.md).
+* [Selection evaluations and experiments](docs/evaluaciones/).
+* Run `ytdl help` or append `--help` to a command for its options.
+* Report bugs or request features in [GitHub Issues](https://github.com/Juanes72/YoutubeDownloader/issues).
+
 ## License
 
-This project is licensed under the MIT License.
+The package metadata declares the MIT License (`pyproject.toml`); this repository does not currently include a separate `LICENSE` file.
