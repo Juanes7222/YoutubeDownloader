@@ -22,7 +22,7 @@ from textual.widgets import Button, DataTable, Input, Static
 
 from ..adaptive import EDITIONS, reason_text
 from ..editions import edition_tags
-from ..matching import media_id, platform, playlist_release_conflict, rule_key
+from ..matching import media_id, platform, playlist_release_conflict, rule_key, title_parts
 from ..utils import format_duration, normalize_title
 from .manual import (
     candidate_url,
@@ -167,20 +167,17 @@ def comparison_order(rows, pair, old, rules, unavailable=None):
         except ValueError:
             usable = False
         return (
-            not usable or f"{source}:{identifier}" in rules.get("reject", ()),
+            not usable
+            or f"{source}:{identifier}" in rules.get("reject", ())
+            or (row.get("score") or 0) <= -9999,
             bool(unavailable and source == unavailable[0] and identifier == unavailable[1]),
             bool(playlist_release_conflict(row, rules)),
-            bool(
-                row.get("gates")
-                or row.get("review")
-                or row.get("edition_risk")
-                or (row.get("score") or 0) <= -9999
-            ),
+            bool(row.get("gates") or row.get("review") or row.get("edition_risk")),
             not (reference and row.get("recording_id") == reference),
             not (album and normalize_title(row.get("album") or "") == normalize_title(album)),
             not (duration and row.get("duration") and abs(row["duration"] - duration) <= 5),
             bool(unavailable and source == unavailable[0]),
-            normalize_title(row.get("title") or "") != normalize_title(pair[1]),
+            title_parts(pair[0], row.get("title") or "")[0] != normalize_title(pair[1]),
             normalize_title(row.get("artist") or "") != normalize_title(pair[0]),
         )
 
@@ -192,8 +189,10 @@ def quick_card(row, peer, pair, old, rule, accent, *, unavailable=None):
         return Text("Pulsa S para buscar más versiones.", style="dim")
     result = Text(plain(row.get("title") or "Sin título") + "\n", style="bold")
     duration = row.get("duration")
+    artist, channel = row.get("artist"), row.get("channel")
     metadata = [
-        row.get("artist") or row.get("channel"),
+        artist,
+        f"Publicado por {channel}" if channel and channel != artist else None,
         row.get("source"),
         format_duration(duration) if duration else None,
     ]
@@ -202,7 +201,9 @@ def quick_card(row, peer, pair, old, rule, accent, *, unavailable=None):
     for field in ("Edición", "Álbum", "Duración", "Idioma"):
         value, other = own_fields[field], other_fields[field]
         if value or other:
-            differs = peer and value != other
+            differs = bool(value and other and value != other)
+            if field == "Duración" and duration and peer and peer.get("duration"):
+                differs = abs(duration - peer["duration"]) > 5
             result.append(
                 f"{'≠ ' if differs else ''}{field}  ", "bold " + accent if differs else "dim"
             )
@@ -210,7 +211,7 @@ def quick_card(row, peer, pair, old, rule, accent, *, unavailable=None):
     evidence = []
     if old.get("recording_id") and old["recording_id"] == row.get("recording_id"):
         evidence.append("Mismo identificador de grabación")
-    if normalize_title(row.get("title") or "") == normalize_title(pair[1]):
+    if title_parts(pair[0], row.get("title") or "")[0] == normalize_title(pair[1]):
         evidence.append("Coincide el título")
     if normalize_title(row.get("artist") or "") == normalize_title(pair[0]):
         evidence.append("Coincide el intérprete declarado")
@@ -225,6 +226,9 @@ def quick_card(row, peer, pair, old, rule, accent, *, unavailable=None):
     ]
     if row.get("edition_risk"):
         alerts.append("Edición dudosa")
+    comparison = (row.get("comparison") or {}).get("result")
+    if comparison in {"equivalent", "same_listing", "fingerprint_match"}:
+        evidence.append(reason_text(comparison))
     if conflict := playlist_release_conflict(row, rule):
         alerts.append(reason_text(conflict))
     if unavailable and not row.get("local"):
@@ -360,6 +364,7 @@ class Compare(ModalScreen[dict]):
         ("2", "hear(1)", "Oír B"),
         ("space", "silence", "Detener"),
         ("n", "neither", "Ninguno"),
+        ("ctrl+x", "discard_song", "Descartar canción"),
         ("s", "search", "Buscar"),
         ("d", "decisions", "Modelo"),
         ("h", "fingerprints", "Huellas"),
@@ -498,6 +503,7 @@ class Compare(ModalScreen[dict]):
                 ("model", "D Evidencia" if self.assisted else "D Modelo"),
                 ("fingerprints", "H Huellas"),
                 ("pin", "F Fijar A"),
+                *([("discard-song", "^X Descartar")] if self.background else []),
                 ("install", "R Confirmar"),
                 ("back", "Esc Volver"),
             ):
@@ -1084,6 +1090,11 @@ class Compare(ModalScreen[dict]):
             self.stop_audio()
             self.dismiss(dict(mode="Ninguno", rows=self.rows))
 
+    def action_discard_song(self):
+        if self.background and (not self.busy or self.searching):
+            self.stop_audio()
+            self.app.action_discard_song(self.pair, on_saved=lambda: self.dismiss(None))
+
     def action_back(self):
         if self.query_one(Input).display:
             self.hide_input()
@@ -1106,6 +1117,7 @@ class Compare(ModalScreen[dict]):
             "pin": self.action_pin,
             "model": self.action_decisions,
             "fingerprints": self.action_fingerprints,
+            "discard-song": self.action_discard_song,
             "install": self.action_install,
         }
         if key in actions:

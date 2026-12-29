@@ -33,6 +33,7 @@ from .tui_events import Pair, TerminalEvents, failure_code, plain
 from .tui_review import (
     ReviewPass,
     RETRYABLE,
+    SONG_DECISIONS,
     UNAVAILABLE,
     download_error,
     reasons as review_reasons,
@@ -85,6 +86,7 @@ N       Marcar vista y avanzar sin aprobar la grabación
 D       Ver revisadas · E ver fallidas · S retoma una revisada
 Ctrl+R  Reiniciar el avance de revisión del alcance actual
 S / U   Aplazar o retomar / deshacer la última decisión
+Ctrl+X  Descartar canción · ninguna versión convence o ya no la quieres
 V       Revisión rápida sin confirmación · O escucha automática
 G       Mostrar u ocultar el registro de actividad
 F5      Actualizar la biblioteca una vez finalizado el lote
@@ -172,6 +174,31 @@ class ReviewExit(ModalScreen[str | None]):
         self.dismiss({"yes": "wait", "pause-changes": "pause"}.get(event.button.id))
 
 
+class SongDisposition(ModalScreen[str | None]):
+    BINDINGS = [("escape", "back", "Volver")]
+
+    def __init__(self, pair):
+        super().__init__()
+        self.pair = pair
+
+    def compose(self):
+        with Vertical(id="dialog"):
+            yield Static(
+                Text(
+                    f"Descartar canción\n{plain(self.pair[0])} · {plain(self.pair[1])}\n\n"
+                    "El TUI omitirá esta canción en las descargas. Si hay un archivo local, "
+                    "se conserva. Puedes retomarla en Revisadas.\n\nElige un motivo · Esc vuelve"
+                )
+            )
+            yield OptionList(*SONG_DECISIONS.values(), id="song-disposition")
+
+    def action_back(self):
+        self.dismiss(None)
+
+    def on_option_list_option_selected(self, event):
+        self.dismiss(tuple(SONG_DECISIONS)[event.option_index])
+
+
 class Reasons(ModalScreen[str | None]):
     BINDINGS = [("escape", "back", "Volver")]
     DEFAULT_CSS = """
@@ -219,6 +246,7 @@ class Dashboard(App[None]):
             for key, action in (
                 ("a", "judge(True)"),
                 ("x", "judge(False)"),
+                ("ctrl+x", "discard_song"),
                 ("f5", "reload"),
                 ("s", "defer"),
                 ("u", "undo"),
@@ -286,13 +314,14 @@ class Dashboard(App[None]):
     #actions .primary {color:$accent; text-style:bold;}
     #actions .danger {color:$error;}
     #progress {margin:0 2; height:1; color:$accent;}
-    Dialog, ReviewExit {align:center middle; background:$background 70%;}
+    Dialog, ReviewExit, SongDisposition {align:center middle; background:$background 70%;}
     #dialog {width:70; max-width:96%; height:auto; max-height:90%; background:$surface; padding:1 2; border:round $accent;}
     #dialog VerticalScroll {height:auto; max-height:65vh;}
     #dialog Horizontal {height:1; margin-top:1;}
     #dialog Button { background:$panel; color:$text;}
     #dialog Button:focus { background:$primary; }
     #dialog #yes {color:$warning;}
+    #song-disposition {height:auto; margin-top:1;}
     .short #top, .short #summary, .short #tabs {margin-top:0;}
     """
 
@@ -432,6 +461,7 @@ class Dashboard(App[None]):
                 "listen",
                 "accept",
                 "reject",
+                "discard_song",
                 "defer",
                 "seen",
                 "undo",
@@ -453,7 +483,7 @@ class Dashboard(App[None]):
                     classes="primary"
                     if name in ("accept", "retry")
                     else "danger"
-                    if name == "reject"
+                    if name in ("reject", "discard_song")
                     else "",
                 )
 
@@ -499,6 +529,14 @@ class Dashboard(App[None]):
                         "excluded": True,
                         "reason": "Fallo anterior omitido por la opción de inicio",
                     }
+        if self.mode == "Descarga":
+            for pair in self.queue.keys() & self.review.closed.keys():
+                self.excluded += not self.queue[pair].get("excluded")
+                self.queue[pair] = {
+                    "status": "skipped",
+                    "excluded": True,
+                    "reason": SONG_DECISIONS[self.review.closed[pair]],
+                }
         if not (self.args.dry_run or self.args.verify):
             self.restore_review_downloads()
         self.full_positions = {pair: i for i, pair in enumerate(self.queue)}
@@ -521,12 +559,19 @@ class Dashboard(App[None]):
             self.note(self.history.error, True)
         if not self.args.review and work and self.queue:
             reserved = (
-                self.review.downloads.keys() | self.review.errors.keys() | self.history.busy_changes
+                self.review.downloads.keys()
+                | self.review.errors.keys()
+                | self.history.busy_changes
             )
             if self.mode == "Descarga":
+                reserved.update(self.review.closed)
                 try:
                     self.history.begin(
-                        [pair for pair, row in self.queue.items() if not row.get("excluded")],
+                        [
+                            pair
+                            for pair, row in self.queue.items()
+                            if not row.get("excluded") or getattr(self.args, "resume_session", None)
+                        ],
                         self.args.format,
                         getattr(self.args, "resume_session", None),
                         rules=self.config.SELECTION_RULES,
@@ -728,14 +773,17 @@ class Dashboard(App[None]):
                         "Buscar otra fuente": "↵ Alternativas",
                         "Buscar versiones": "↵ Buscar",
                         "Continuar": "↵ Continuar",
+                        "Retomar canción": "↵ Retomar",
                     }.get(action, "↵ Comparar")
                 if local and (not review or self.review.items[key]["path"]):
                     labels["listen"] = "L Parar" if self.playing == key else "L Oír"
-                if editable and self.review.items[key]["path"]:
+                if editable and key not in self.review.closed and self.review.items[key]["path"]:
                     labels.update(accept="A Aceptar", reject="X Rechazar", compare="C Cambiar")
                 elif editable:
                     labels["compare"] = "C Elegir versión"
                 if editable:
+                    if key not in self.review.closed:
+                        labels["discard_song"] = "Ctrl+X Descartar"
                     labels["defer"] = (
                         "S Retomar"
                         if key in self.deferred or key in self.review_done
@@ -743,6 +791,8 @@ class Dashboard(App[None]):
                     )
                     if key not in self.review_done:
                         labels["seen"] = "N Vista"
+                    if key in self.review.closed:
+                        labels.pop("compare", None)
                 if (
                     self.view == 1
                     and not (self.args.verify or self.args.review or self.running)
@@ -771,12 +821,22 @@ class Dashboard(App[None]):
             labels["activity"] = "G Registro"
         labels.update(guide="? Ayuda", leave="Q Salir")
         if key and self.view != 5 and self.item(key)[0] in self.review.downloads:
-            for action in ("accept", "reject", "defer", "listen", "compare", "retry", "seen"):
+            for action in (
+                "accept",
+                "reject",
+                "discard_song",
+                "defer",
+                "listen",
+                "compare",
+                "retry",
+                "seen",
+            ):
                 labels.pop(action, None)
         if editable and self.size.width < 102:
             for name, compact in {
                 "accept": "A Sí",
                 "reject": "X No",
+                "discard_song": "^X Descartar",
                 "compare": "C A/B" if local and self.review.items[key]["path"] else "C Elegir",
                 "defer": "S Retomar"
                 if key in self.deferred or key in self.review_done
@@ -798,6 +858,7 @@ class Dashboard(App[None]):
             "undo",
             "accept",
             "reject",
+            "discard_song",
             "pause",
             "retry",
             "listen",
@@ -1071,6 +1132,9 @@ class Dashboard(App[None]):
         text = Text(no_wrap=True, overflow="ellipsis")
         if key:
             item = self.review.items[key]
+            if key in self.review.closed:
+                hint = " · Intro o S para retomar" if self.review_enabled() else ""
+                return Text(SONG_DECISIONS[self.review.closed[key]] + hint, "yellow")
             if key in self.review.downloads:
                 job = self.review.downloads[key]
                 return Text(
@@ -1259,10 +1323,17 @@ class Dashboard(App[None]):
         self.cached_layout = None
         attempts = {}
         self.previous = previous_failures(self.args.output, self.records, attempts=attempts)
+        closed = self.history.song_decisions()
         items = review_items(
-            self.songs, self.records, self.entries, self.pending, self.previous, attempts
+            self.songs,
+            self.records,
+            self.entries,
+            self.pending,
+            self.previous,
+            attempts,
+            closed=closed,
         )
-        self.review.load(items, self.additional_changes(items))
+        self.review.load(items, self.additional_changes(items), closed=closed)
         if self.args.review:
             for pair in self.queue:
                 self.queue[pair] = self.records.get(pair, {"status": "Sin registro"})
@@ -1337,6 +1408,9 @@ class Dashboard(App[None]):
         return {}
 
     def library_label(self, pair, *, with_reason=False):
+        if pair in self.review.closed:
+            decision = self.review.closed[pair]
+            return SONG_DECISIONS[decision] if with_reason else decision
         row = self.library_row(pair)
         if not row:
             return "Sin registro"
@@ -1447,6 +1521,8 @@ class Dashboard(App[None]):
                 color = "dim"
             return Text(saved, style=color, no_wrap=True)
         if col == "state":
+            if self.view == 3 and pair in self.review.closed:
+                return Text(self.review.closed[pair], style="yellow", no_wrap=True)
             alert = self.view in (2, 3) and self.has_recording_alert(pair, row)
             missing = self.view in (2, 3) and file_missing(self.pending.get(pair, {}).get("audit"))
             if self.view == 2:
@@ -1461,7 +1537,9 @@ class Dashboard(App[None]):
                     decision = self.review_done[pair]
                     return Text(
                         decision,
-                        style="yellow" if decision == "Rechazada" else "green",
+                        style="yellow"
+                        if decision == "Rechazada" or pair in self.review.closed
+                        else "green",
                         no_wrap=True,
                     )
             if self.view == 1 and self.args.review:
@@ -2133,6 +2211,7 @@ class Dashboard(App[None]):
         return (
             self.mode in ("Descarga", "Revisión")
             and not self.closing
+            and pair not in self.review.closed
             and latest.get("status") == "failed"
         )
 
@@ -2171,7 +2250,11 @@ class Dashboard(App[None]):
         return True
 
     def review_retry(self, pair):
-        if pair in self.review.downloads or pair in self.history.busy_changes:
+        if (
+            pair in self.review.downloads
+            or pair in self.history.busy_changes
+            or pair in self.review.closed
+        ):
             return None
         item = self.review.items[pair]
         if pair in self.review.errors:
@@ -2194,6 +2277,8 @@ class Dashboard(App[None]):
         )
 
     def recommended_review_action(self, pair):
+        if pair in self.review.closed:
+            return "Retomar canción"
         done = pair in self.review_done
         return review_action(
             self.review.items[pair],
@@ -2208,6 +2293,8 @@ class Dashboard(App[None]):
             self.action_inspect()
         elif key in self.review.downloads:
             self.action_inspect()
+        elif key in self.review.closed:
+            self.action_defer()
         elif (row := self.review_retry(key)) and key not in self.review_done:
             if job := self.reserve_review_retry(key, row):
                 self.queue_review_download(job, self.keys)
@@ -2368,6 +2455,9 @@ class Dashboard(App[None]):
         if not key or self.view == 5:
             return
         pair, current = self.item(key)
+        if pair in self.review.closed:
+            self.notify("Canción descartada · retómala en Revisadas")
+            return
         if self.closing or pair in self.review.downloads:
             self.notify("Ya hay un cambio en curso · J para verlo")
             return
@@ -2741,14 +2831,14 @@ class Dashboard(App[None]):
             if ok:
                 scope = self.review.scope_keys()
                 for pair in list(self.review_done):
-                    if pair in scope:
+                    if pair in scope and pair not in self.review.closed:
                         self.review_done.pop(pair)
                 self.deferred.difference_update(scope)
                 self.review.partial = {
                     p
                     for p, item in self.review.items.items()
                     if p not in self.review.external
-                    and item["kind"] in ("alert", "failed", "missing")
+                    and (item["kind"] in ("alert", "failed", "missing") or p in self.review.closed)
                 }
                 self.undo = None
                 self.review.save()
@@ -2825,7 +2915,7 @@ class Dashboard(App[None]):
         if not self.keys:
             self.expanded = False
             if (
-                self.review_done.get(key) == "Rechazada"
+                (self.review_done.get(key) == "Rechazada" or key in self.review.closed)
                 and not self.review_filter
                 and not self.search_text
             ):
@@ -2838,9 +2928,12 @@ class Dashboard(App[None]):
         key = self.selected()
         if not self.review_enabled() or not key or key in self.review.downloads:
             return
+        retaking = key in self.review.closed
+        if retaking and not self.reopen_song(key):
+            return
         _stop_player(self.player)
         self.player = self.playing = None
-        if key in self.deferred or key in self.review_done:
+        if key in self.deferred or key in self.review_done or retaking:
             self.deferred.discard(key)
             self.review_done.pop(key, None)
             if self.undo == (key, None):
@@ -2852,6 +2945,8 @@ class Dashboard(App[None]):
             self.last_review = "Retomada · " + key[1]
             self.review.save()
             self.rebuild()
+            if key in self.positions:
+                self.table.move_cursor(row=self.positions[key], animate=False)
             self.table.focus()
             self.summary()
         else:
@@ -2863,6 +2958,8 @@ class Dashboard(App[None]):
         if not self.review_enabled() or not self.undo:
             return
         key, change = self.undo
+        if key in self.review.closed and not self.reopen_song(key):
+            return
         try:
             if change is not None:
                 change.restore(self.args, self.config)
@@ -2896,6 +2993,9 @@ class Dashboard(App[None]):
             return
         if self.closing or self.item(key)[0] in self.review.downloads:
             return
+        if self.item(key)[0] in self.review.closed:
+            self.notify("Canción descartada · retómala en Revisadas")
+            return
         if accepted and self.view != 2 and self.can_choose(*self.item(key)):
             self.action_compare(select=True)
             return
@@ -2914,7 +3014,7 @@ class Dashboard(App[None]):
             if accepted:
                 self.action_compare()
             else:
-                self.notify("No hay archivo local · C para elegir una versión")
+                self.action_discard_song()
             return
         was_partial = key in self.review.partial
         if accepted and manually_confirmed(cand["row"]) and key not in self.review_done:
@@ -2965,6 +3065,9 @@ class Dashboard(App[None]):
 
     def action_retry(self):
         key = self.selected()
+        if self.view in (1, 2) and key in self.review.closed:
+            self.notify("Canción descartada · retómala en Revisadas")
+            return
         if self.review_enabled() and key:
             self.action_compare()
             return
@@ -3015,6 +3118,48 @@ class Dashboard(App[None]):
             ),
             retry,
         )
+
+    def reopen_song(self, pair):
+        try:
+            self.review.decide_song(pair, None)
+        except ValueError as error:
+            self.notify(str(error), severity="error")
+            return False
+        return True
+
+    def action_discard_song(self, pair=None, *, on_saved=None):
+        if not self.review_enabled() or (self.screen is not self.home and on_saved is None):
+            return
+        pair = pair or self.selected()
+        if not pair or pair in self.review.closed or pair in self.review.external:
+            return
+        if pair in self.review.downloads or pair in self.history.busy_changes:
+            self.notify("Espera a que termine la descarga de esta canción.")
+            return
+        before = self.keys
+
+        def save(decision):
+            if not decision or not self.review_enabled():
+                return
+            try:
+                self.review.decide_song(pair, decision)
+            except ValueError as error:
+                self.notify(str(error), severity="error")
+                return
+            _stop_player(self.player)
+            self.player = self.playing = None
+            self.undo = (pair, None)
+            self.last_review = f"{decision} · {pair[1]}"
+            self.note(self.last_review)
+            if on_saved:
+                on_saved()
+            if pair in before:
+                self.advance_review(pair, before)
+            else:
+                self.rebuild()
+                self.summary()
+
+        self.push_screen(SongDisposition(pair), save)
 
     def action_leave(self):
         if self.screen is not self.home or self.closing:
@@ -3082,6 +3227,7 @@ class Dashboard(App[None]):
                 ("Revisión rápida", self.action_fast),
                 ("Escucha automática", self.action_autoplay),
                 ("Aplazar o retomar", self.action_defer),
+                ("Descartar canción", self.action_discard_song),
                 ("Deshacer", self.action_undo),
                 ("Filtrar por motivo", self.choose_reason),
                 ("Reintentar fallidas con versión confirmada", self.action_retry_review_batch),

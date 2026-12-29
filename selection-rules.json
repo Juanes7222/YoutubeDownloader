@@ -269,5 +269,1633 @@
         }
       }
     ]
+  },
+  "Alejandro Alonso::Solo Uno": {
+    "accept": [
+      "youtube:tnRq28EZ5BI"
+    ],
+    "feedback_channels": {
+      "youtube:tnRq28EZ5BI": "UC9vPkDPkrf8bPiwO9gZxzGw"
+    },
+    "youtube_id": "tnRq28EZ5BI",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-24T22:32:58.226853+00:00",
+        "decision_id": null,
+        "artist": "Alejandro Alonso",
+        "song": "Solo Uno",
+        "media": "youtube:tnRq28EZ5BI",
+        "accepted": true,
+        "channel_id": "UC9vPkDPkrf8bPiwO9gZxzGw",
+        "training": {
+          "media": "youtube:tnRq28EZ5BI",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.8,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.85991
+        }
+      }
+    ]
+  },
+  "Abel Zavala::Al Único y Sabio Dios": {
+    "accept": [
+      "youtube:o05Qtbz4lLo"
+    ],
+    "feedback_channels": {
+      "youtube:o05Qtbz4lLo": "UCje2CGOHupP9by0lHPN61Tw"
+    },
+    "youtube_id": "o05Qtbz4lLo",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T19:15:33.560847+00:00",
+        "decision_id": null,
+        "artist": "Abel Zavala",
+        "song": "Al Único y Sabio Dios",
+        "media": "youtube:o05Qtbz4lLo",
+        "accepted": true,
+        "channel_id": "UCje2CGOHupP9by0lHPN61Tw",
+        "training": {
+          "media": "youtube:o05Qtbz4lLo",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.7,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.95902
+        }
+      }
+    ]
+  },
+  "Abel Zavala::Ante el Señor": {
+    "accept": [
+      "youtube:NBprtuX4m-A"
+    ],
+    "feedback_channels": {
+      "youtube:NBprtuX4m-A": "UCje2CGOHupP9by0lHPN61Tw"
+    },
+    "youtube_id": "NBprtuX4m-A",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:16:19.570685+00:00",
+        "decision_id": null,
+        "artist": "Abel Zavala",
+        "song": "Ante el Señor",
+        "media": "youtube:NBprtuX4m-A",
+        "accepted": true,
+        "channel_id": "UCje2CGOHupP9by0lHPN61Tw",
+        "training": {
+          "media": "youtube:NBprtuX4m-A",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.934785
+        }
+      }
+    ]
+  },
+  "Abel Zavala::Deseado de Mi Alma": {
+    "accept": [
+      "youtube:YXIrQaqW5co"
+    ],
+    "feedback_channels": {
+      "youtube:YXIrQaqW5co": "UCje2CGOHupP9by0lHPN61Tw"
+    },
+    "youtube_id": "YXIrQaqW5co",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:17:08.221345+00:00",
+        "decision_id": null,
+        "artist": "Abel Zavala",
+        "song": "Deseado de Mi Alma",
+        "media": "youtube:YXIrQaqW5co",
+        "accepted": true,
+        "channel_id": "UCje2CGOHupP9by0lHPN61Tw",
+        "training": {
+          "media": "youtube:YXIrQaqW5co",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9524250000000001
+        }
+      }
+    ]
+  },
+  "Alejandro Alonso::Me Gocé": {
+    "accept": [
+      "youtube:7xDyWGekGv8"
+    ],
+    "feedback_channels": {
+      "youtube:7xDyWGekGv8": "UCtCjZAtjAIcjSTu0xkf7S9g"
+    },
+    "youtube_id": "7xDyWGekGv8",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:20:28.030239+00:00",
+        "decision_id": null,
+        "artist": "Alejandro Alonso",
+        "song": "Me Gocé",
+        "media": "youtube:7xDyWGekGv8",
+        "accepted": true,
+        "channel_id": "UCtCjZAtjAIcjSTu0xkf7S9g",
+        "training": {
+          "media": "youtube:7xDyWGekGv8",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.3384615384615385,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.951265
+        }
+      }
+    ]
+  },
+  "Alejandro Alonso::Purifícame": {
+    "accept": [
+      "youtube:-scGucVE3Ws"
+    ],
+    "feedback_channels": {
+      "youtube:-scGucVE3Ws": "UCn-WuBtg19WN9NaHCdQ4WZQ"
+    },
+    "youtube_id": "-scGucVE3Ws",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:21:34.799323+00:00",
+        "decision_id": null,
+        "artist": "Alejandro Alonso",
+        "song": "Purifícame",
+        "media": "youtube:-scGucVE3Ws",
+        "accepted": true,
+        "channel_id": "UCn-WuBtg19WN9NaHCdQ4WZQ",
+        "training": {
+          "media": "youtube:-scGucVE3Ws",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.9,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Alejandro Alonso::En Pos de Mí": {
+    "accept": [
+      "youtube:YUxCUbRdwdc"
+    ],
+    "feedback_channels": {
+      "youtube:YUxCUbRdwdc": "UCJhbRu33H-XY4R4N2TV3qFg"
+    },
+    "youtube_id": "YUxCUbRdwdc",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:22:14.667039+00:00",
+        "decision_id": null,
+        "artist": "Alejandro Alonso",
+        "song": "En Pos de Mí",
+        "media": "youtube:YUxCUbRdwdc",
+        "accepted": true,
+        "channel_id": "UCJhbRu33H-XY4R4N2TV3qFg",
+        "training": {
+          "media": "youtube:YUxCUbRdwdc",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.7,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "La Tribu de Benjamín::La Gran Tribulación (feat. Benjamín Rivera)": {
+    "accept": [
+      "youtube:gWK6zY8BNRM"
+    ],
+    "feedback_channels": {
+      "youtube:gWK6zY8BNRM": "UCQc3RrK6L50RGPSlrWIvLYA"
+    },
+    "youtube_id": "gWK6zY8BNRM",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:24:28.339215+00:00",
+        "decision_id": null,
+        "artist": "La Tribu de Benjamín",
+        "song": "La Gran Tribulación (feat. Benjamín Rivera)",
+        "media": "youtube:gWK6zY8BNRM",
+        "accepted": true,
+        "channel_id": "UCQc3RrK6L50RGPSlrWIvLYA",
+        "training": {
+          "media": "youtube:gWK6zY8BNRM",
+          "features": {
+            "title": 0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Benjamín Rivera::Días Mejores": {
+    "accept": [
+      "soundcloud:7491516"
+    ],
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:27:05.594976+00:00",
+        "decision_id": null,
+        "artist": "Benjamín Rivera",
+        "song": "Días Mejores",
+        "media": "soundcloud:7491516",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "soundcloud:7491516",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Benjamín Rivera::Tú Puedes": {
+    "accept": [
+      "soundcloud:1807498074"
+    ],
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:27:39.720553+00:00",
+        "decision_id": null,
+        "artist": "Benjamín Rivera",
+        "song": "Tú Puedes",
+        "media": "soundcloud:1807498074",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "soundcloud:1807498074",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Benjamín Rivera::Esas Manos": {
+    "accept": [
+      "youtube:SqCIB7g2dcs"
+    ],
+    "feedback_channels": {
+      "youtube:SqCIB7g2dcs": "UCl17qmbdWpXvLSY59Xv8wrg"
+    },
+    "youtube_id": "SqCIB7g2dcs",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:28:57.716493+00:00",
+        "decision_id": null,
+        "artist": "Benjamín Rivera",
+        "song": "Esas Manos",
+        "media": "youtube:SqCIB7g2dcs",
+        "accepted": true,
+        "channel_id": "UCl17qmbdWpXvLSY59Xv8wrg",
+        "training": {
+          "media": "youtube:SqCIB7g2dcs",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.928785
+        }
+      }
+    ]
+  },
+  "Benjamín Rivera::Hijo De David": {
+    "accept": [
+      "soundcloud:1807498137"
+    ],
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:29:32.879958+00:00",
+        "decision_id": null,
+        "artist": "Benjamín Rivera",
+        "song": "Hijo De David",
+        "media": "soundcloud:1807498137",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "soundcloud:1807498137",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Benjamín Rivera::Estás Aquí": {
+    "accept": [
+      "soundcloud:276805119"
+    ],
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:30:25.562244+00:00",
+        "decision_id": null,
+        "artist": "Benjamín Rivera",
+        "song": "Estás Aquí",
+        "media": "soundcloud:276805119",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "soundcloud:276805119",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.87193
+        }
+      }
+    ]
+  },
+  "Danny Berríos::Hombre De Fuego": {
+    "accept": [
+      "youtube:Vcy_AiI_3R4"
+    ],
+    "youtube_id": "Vcy_AiI_3R4",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:31:08.647227+00:00",
+        "decision_id": null,
+        "artist": "Danny Berríos",
+        "song": "Hombre De Fuego",
+        "media": "youtube:Vcy_AiI_3R4",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:Vcy_AiI_3R4",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9468650000000001
+        }
+      }
+    ]
+  },
+  "Danny Berríos::Juntos Venceremos": {
+    "accept": [
+      "youtube:pe0w1hTdQYE"
+    ],
+    "feedback_channels": {
+      "youtube:pe0w1hTdQYE": "UCRQza2ldvyNrZ4MbGmvpD6g"
+    },
+    "youtube_id": "pe0w1hTdQYE",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:31:25.679281+00:00",
+        "decision_id": null,
+        "artist": "Danny Berríos",
+        "song": "Juntos Venceremos",
+        "media": "youtube:pe0w1hTdQYE",
+        "accepted": true,
+        "channel_id": "UCRQza2ldvyNrZ4MbGmvpD6g",
+        "training": {
+          "media": "youtube:pe0w1hTdQYE",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Jorge Lozano::Cristo Eres Bello": {
+    "accept": [
+      "youtube:xOwZNYmuTuc"
+    ],
+    "feedback_channels": {
+      "youtube:xOwZNYmuTuc": "UCewJRJx9FVLqaSwvzafA7OA"
+    },
+    "youtube_id": "xOwZNYmuTuc",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:31:54.773754+00:00",
+        "decision_id": null,
+        "artist": "Jorge Lozano",
+        "song": "Cristo Eres Bello",
+        "media": "youtube:xOwZNYmuTuc",
+        "accepted": true,
+        "channel_id": "UCewJRJx9FVLqaSwvzafA7OA",
+        "training": {
+          "media": "youtube:xOwZNYmuTuc",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Jose Luis Reyes::Levántate, Hecho Está": {
+    "accept": [
+      "youtube:SDu8sq8364M"
+    ],
+    "feedback_channels": {
+      "youtube:SDu8sq8364M": "UC0xRke-Z_khoNipc6IdyqPg"
+    },
+    "youtube_id": "SDu8sq8364M",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:32:25.725516+00:00",
+        "decision_id": null,
+        "artist": "Jose Luis Reyes",
+        "song": "Levántate, Hecho Está",
+        "media": "youtube:SDu8sq8364M",
+        "accepted": true,
+        "channel_id": "UC0xRke-Z_khoNipc6IdyqPg",
+        "training": {
+          "media": "youtube:SDu8sq8364M",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.3,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Juan Carlos Alvarado::Cristo Vive": {
+    "accept": [
+      "youtube:_ffrqvSZUpQ"
+    ],
+    "feedback_channels": {
+      "youtube:_ffrqvSZUpQ": "UCABcjMaEYRiNjyAM0a7xsLg"
+    },
+    "youtube_id": "_ffrqvSZUpQ",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:33:03.295139+00:00",
+        "decision_id": null,
+        "artist": "Juan Carlos Alvarado",
+        "song": "Cristo Vive",
+        "media": "youtube:_ffrqvSZUpQ",
+        "accepted": true,
+        "channel_id": "UCABcjMaEYRiNjyAM0a7xsLg",
+        "training": {
+          "media": "youtube:_ffrqvSZUpQ",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9009400000000001
+        }
+      }
+    ]
+  },
+  "Juan Carlos Alvarado::Cantaré Al Señor Por Siempre": {
+    "accept": [
+      "youtube:M6n40pun1kA"
+    ],
+    "feedback_channels": {
+      "youtube:M6n40pun1kA": "UCABcjMaEYRiNjyAM0a7xsLg"
+    },
+    "youtube_id": "M6n40pun1kA",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:34:09.620298+00:00",
+        "decision_id": null,
+        "artist": "Juan Carlos Alvarado",
+        "song": "Cantaré Al Señor Por Siempre",
+        "media": "youtube:M6n40pun1kA",
+        "accepted": true,
+        "channel_id": "UCABcjMaEYRiNjyAM0a7xsLg",
+        "training": {
+          "media": "youtube:M6n40pun1kA",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.7,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.968895
+        }
+      }
+    ]
+  },
+  "Juan Carlos Alvarado::Glorifícate": {
+    "accept": [
+      "youtube:HPkGYa4FXb0"
+    ],
+    "feedback_channels": {
+      "youtube:HPkGYa4FXb0": "UCABcjMaEYRiNjyAM0a7xsLg"
+    },
+    "youtube_id": "HPkGYa4FXb0",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:34:39.312764+00:00",
+        "decision_id": null,
+        "artist": "Juan Carlos Alvarado",
+        "song": "Glorifícate",
+        "media": "youtube:HPkGYa4FXb0",
+        "accepted": true,
+        "channel_id": "UCABcjMaEYRiNjyAM0a7xsLg",
+        "training": {
+          "media": "youtube:HPkGYa4FXb0",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.927165
+        }
+      }
+    ]
+  },
+  "Los Hijos Del Rey::Verás La Gloria De Dios": {
+    "accept": [
+      "youtube:Fx4ZPrLYIK8"
+    ],
+    "feedback_channels": {
+      "youtube:Fx4ZPrLYIK8": "UCvr48uDed-W07btQTOjmcTQ"
+    },
+    "youtube_id": "Fx4ZPrLYIK8",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:35:33.947649+00:00",
+        "decision_id": null,
+        "artist": "Los Hijos Del Rey",
+        "song": "Verás La Gloria De Dios",
+        "media": "youtube:Fx4ZPrLYIK8",
+        "accepted": true,
+        "channel_id": "UCvr48uDed-W07btQTOjmcTQ",
+        "training": {
+          "media": "youtube:Fx4ZPrLYIK8",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.89089
+        }
+      }
+    ]
+  },
+  "Manuel Bonilla::Como Un Relámpago": {
+    "accept": [
+      "youtube:pbscdr4mPtc"
+    ],
+    "feedback_channels": {
+      "youtube:pbscdr4mPtc": "UCICAChUJuPsLweVyJb8ntjg"
+    },
+    "youtube_id": "pbscdr4mPtc",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:37:59.498151+00:00",
+        "decision_id": null,
+        "artist": "Manuel Bonilla",
+        "song": "Como Un Relámpago",
+        "media": "youtube:pbscdr4mPtc",
+        "accepted": true,
+        "channel_id": "UCICAChUJuPsLweVyJb8ntjg",
+        "training": {
+          "media": "youtube:pbscdr4mPtc",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Manuel Bonilla::Dios Hazme Instrumento": {
+    "accept": [
+      "youtube:aJyblGHXzeM"
+    ],
+    "feedback_channels": {
+      "youtube:aJyblGHXzeM": "UCtNv8kWVYBu01EzocxQi5VQ"
+    },
+    "youtube_id": "aJyblGHXzeM",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:38:24.379184+00:00",
+        "decision_id": null,
+        "artist": "Manuel Bonilla",
+        "song": "Dios Hazme Instrumento",
+        "media": "youtube:aJyblGHXzeM",
+        "accepted": true,
+        "channel_id": "UCtNv8kWVYBu01EzocxQi5VQ",
+        "training": {
+          "media": "youtube:aJyblGHXzeM",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.953485
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Cuán Bello Es El Señor": {
+    "accept": [
+      "youtube:L6YO_0AbrK0"
+    ],
+    "youtube_id": "L6YO_0AbrK0",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:39:27.488075+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Cuán Bello Es El Señor",
+        "media": "youtube:L6YO_0AbrK0",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:L6YO_0AbrK0",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.3,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9442649999999999
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Somos El Pueblo De Dios": {
+    "accept": [
+      "youtube:-pVJ0Cftl2s"
+    ],
+    "youtube_id": "-pVJ0Cftl2s",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:41:41.604306+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Somos El Pueblo De Dios",
+        "media": "youtube:-pVJ0Cftl2s",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:-pVJ0Cftl2s",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.871285
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Cuán Grande Es Él": {
+    "accept": [
+      "youtube:BsHgpKJJ_mY"
+    ],
+    "youtube_id": "BsHgpKJJ_mY",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:41:56.144460+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Cuán Grande Es Él",
+        "media": "youtube:BsHgpKJJ_mY",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:BsHgpKJJ_mY",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.766155
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Al Estar Aquí": {
+    "accept": [
+      "youtube:DU4wV6jiK_M"
+    ],
+    "feedback_channels": {
+      "youtube:DU4wV6jiK_M": "UCD_gOHOuDqEbZfwzrk18pxQ"
+    },
+    "youtube_id": "DU4wV6jiK_M",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:42:09.479585+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Al Estar Aquí",
+        "media": "youtube:DU4wV6jiK_M",
+        "accepted": true,
+        "channel_id": "UCD_gOHOuDqEbZfwzrk18pxQ",
+        "training": {
+          "media": "youtube:DU4wV6jiK_M",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.3,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Poderoso": {
+    "accept": [
+      "youtube:_HXFHmPYoj0"
+    ],
+    "youtube_id": "_HXFHmPYoj0",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:42:23.581746+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Poderoso",
+        "media": "youtube:_HXFHmPYoj0",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:_HXFHmPYoj0",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.90103
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Tú Harás": {
+    "accept": [
+      "youtube:nWCLenPD3ZQ"
+    ],
+    "youtube_id": "nWCLenPD3ZQ",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:42:36.407905+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Tú Harás",
+        "media": "youtube:nWCLenPD3ZQ",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:nWCLenPD3ZQ",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.911235
+        }
+      }
+    ]
+  },
+  "Marcos Witt::Jesús Eres Mi Buen Pastor": {
+    "accept": [
+      "youtube:j1OuxHUFRtY"
+    ],
+    "youtube_id": "j1OuxHUFRtY",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:42:52.734234+00:00",
+        "decision_id": null,
+        "artist": "Marcos Witt",
+        "song": "Jesús Eres Mi Buen Pastor",
+        "media": "youtube:j1OuxHUFRtY",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:j1OuxHUFRtY",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.925505
+        }
+      }
+    ]
+  },
+  "Oscar Ruíz::Ven": {
+    "accept": [
+      "youtube:UVdBdQ__E84"
+    ],
+    "feedback_channels": {
+      "youtube:UVdBdQ__E84": "UCrleOqsW_3G49sWI7lbTnMA"
+    },
+    "youtube_id": "UVdBdQ__E84",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:43:12.579610+00:00",
+        "decision_id": null,
+        "artist": "Oscar Ruíz",
+        "song": "Ven",
+        "media": "youtube:UVdBdQ__E84",
+        "accepted": true,
+        "channel_id": "UCrleOqsW_3G49sWI7lbTnMA",
+        "training": {
+          "media": "youtube:UVdBdQ__E84",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.8,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9431200000000001
+        }
+      }
+    ]
+  },
+  "René González::Como Tú Quieras": {
+    "accept": [
+      "youtube:204ykLp-cmY"
+    ],
+    "feedback_channels": {
+      "youtube:204ykLp-cmY": "UCmUjD4KKFfaqoaSHFAM2kCQ"
+    },
+    "youtube_id": "204ykLp-cmY",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:44:58.043125+00:00",
+        "decision_id": null,
+        "artist": "René González",
+        "song": "Como Tú Quieras",
+        "media": "youtube:204ykLp-cmY",
+        "accepted": true,
+        "channel_id": "UCmUjD4KKFfaqoaSHFAM2kCQ",
+        "training": {
+          "media": "youtube:204ykLp-cmY",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.91711
+        }
+      }
+    ]
+  },
+  "René González::No Importa": {
+    "accept": [
+      "youtube:D-WJYstnOkI"
+    ],
+    "feedback_channels": {
+      "youtube:D-WJYstnOkI": "UCsoqJr9_R68Td0eG1NMXZhg"
+    },
+    "youtube_id": "D-WJYstnOkI",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:45:18.591515+00:00",
+        "decision_id": null,
+        "artist": "René González",
+        "song": "No Importa",
+        "media": "youtube:D-WJYstnOkI",
+        "accepted": true,
+        "channel_id": "UCsoqJr9_R68Td0eG1NMXZhg",
+        "training": {
+          "media": "youtube:D-WJYstnOkI",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.948095
+        }
+      }
+    ]
+  },
+  "René González::Jericó": {
+    "accept": [
+      "youtube:cQ9D_r6RP58"
+    ],
+    "feedback_channels": {
+      "youtube:cQ9D_r6RP58": "UCwabeil2ZNFiAiII9i5vdrw"
+    },
+    "youtube_id": "cQ9D_r6RP58",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:45:47.391506+00:00",
+        "decision_id": null,
+        "artist": "René González",
+        "song": "Jericó",
+        "media": "youtube:cQ9D_r6RP58",
+        "accepted": true,
+        "channel_id": "UCwabeil2ZNFiAiII9i5vdrw",
+        "training": {
+          "media": "youtube:cQ9D_r6RP58",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Vicente Montaño::Tú Eres Mi Amor": {
+    "accept": [
+      "youtube:HIbtp3boemM"
+    ],
+    "feedback_channels": {
+      "youtube:HIbtp3boemM": "UCLTUCR55QPwdpHsHbPtMmtA"
+    },
+    "youtube_id": "HIbtp3boemM",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:46:10.261622+00:00",
+        "decision_id": null,
+        "artist": "Vicente Montaño",
+        "song": "Tú Eres Mi Amor",
+        "media": "youtube:HIbtp3boemM",
+        "accepted": true,
+        "channel_id": "UCLTUCR55QPwdpHsHbPtMmtA",
+        "training": {
+          "media": "youtube:HIbtp3boemM",
+          "features": {
+            "title": 0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Vicente Montaño::Señor Señor Jesús": {
+    "accept": [
+      "youtube:LUSOtwTP2VU"
+    ],
+    "feedback_channels": {
+      "youtube:LUSOtwTP2VU": "UCLTUCR55QPwdpHsHbPtMmtA"
+    },
+    "youtube_id": "LUSOtwTP2VU",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:46:52.802003+00:00",
+        "decision_id": null,
+        "artist": "Vicente Montaño",
+        "song": "Señor Señor Jesús",
+        "media": "youtube:LUSOtwTP2VU",
+        "accepted": true,
+        "channel_id": "UCLTUCR55QPwdpHsHbPtMmtA",
+        "training": {
+          "media": "youtube:LUSOtwTP2VU",
+          "features": {
+            "title": 0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::Ya No Soy Esclavo": {
+    "accept": [
+      "youtube:4uX0KdocaKc"
+    ],
+    "feedback_channels": {
+      "youtube:4uX0KdocaKc": "UCsS3FSQkwOR_eMSdF9VIHpQ"
+    },
+    "youtube_id": "4uX0KdocaKc",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:47:57.620286+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "Ya No Soy Esclavo",
+        "media": "youtube:4uX0KdocaKc",
+        "accepted": true,
+        "channel_id": "UCsS3FSQkwOR_eMSdF9VIHpQ",
+        "training": {
+          "media": "youtube:4uX0KdocaKc",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.7,
+            "edition_risk": 1.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.88181
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::Amanece": {
+    "accept": [
+      "youtube:g4bnfi6TmTM"
+    ],
+    "youtube_id": "g4bnfi6TmTM",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:48:17.270129+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "Amanece",
+        "media": "youtube:g4bnfi6TmTM",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:g4bnfi6TmTM",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.91565
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::Cielo y Tierra": {
+    "accept": [
+      "youtube:a56_nr55iJ4"
+    ],
+    "feedback_channels": {
+      "youtube:a56_nr55iJ4": "UCsS3FSQkwOR_eMSdF9VIHpQ"
+    },
+    "youtube_id": "a56_nr55iJ4",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:48:48.707760+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "Cielo y Tierra",
+        "media": "youtube:a56_nr55iJ4",
+        "accepted": true,
+        "channel_id": "UCsS3FSQkwOR_eMSdF9VIHpQ",
+        "training": {
+          "media": "youtube:a56_nr55iJ4",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 1.0,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.926255
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::Eres La Fuente": {
+    "accept": [
+      "youtube:2RbKTdZmgvc"
+    ],
+    "youtube_id": "2RbKTdZmgvc",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:49:00.991533+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "Eres La Fuente",
+        "media": "youtube:2RbKTdZmgvc",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:2RbKTdZmgvc",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.867535
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::Puestos Los Ojos En Jesús": {
+    "accept": [
+      "youtube:3EH0ST1rYHA"
+    ],
+    "feedback_channels": {
+      "youtube:3EH0ST1rYHA": "UC6ZpKONTijaDm4XGWJbpuyA"
+    },
+    "youtube_id": "3EH0ST1rYHA",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:49:11.866898+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "Puestos Los Ojos En Jesús",
+        "media": "youtube:3EH0ST1rYHA",
+        "accepted": true,
+        "channel_id": "UC6ZpKONTijaDm4XGWJbpuyA",
+        "training": {
+          "media": "youtube:3EH0ST1rYHA",
+          "features": {
+            "title": 1.0,
+            "credit": 0.0,
+            "catalog": 0.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "heuristic",
+          "model": null,
+          "contract": null,
+          "score": null
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::En Una Sola Voz": {
+    "accept": [
+      "youtube:eXUAuzEH16Q"
+    ],
+    "youtube_id": "eXUAuzEH16Q",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:49:23.486949+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "En Una Sola Voz",
+        "media": "youtube:eXUAuzEH16Q",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:eXUAuzEH16Q",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.909405
+        }
+      }
+    ]
+  },
+  "Marco Barrientos::El Poder De Tu Sangre": {
+    "accept": [
+      "youtube:OcP09QDxjPQ"
+    ],
+    "youtube_id": "OcP09QDxjPQ",
+    "history": [
+      {
+        "event": "feedback",
+        "time": "2026-12-27T22:49:45.137404+00:00",
+        "decision_id": null,
+        "artist": "Marco Barrientos",
+        "song": "El Poder De Tu Sangre",
+        "media": "youtube:OcP09QDxjPQ",
+        "accepted": true,
+        "channel_id": "",
+        "training": {
+          "media": "youtube:OcP09QDxjPQ",
+          "features": {
+            "title": 1.0,
+            "credit": 1.0,
+            "catalog": 1.0,
+            "duration": 0.0,
+            "trust": 0.0,
+            "retrieval": 0.4,
+            "edition_risk": 0.0,
+            "duration_proximity": 0.0
+          },
+          "competition": null,
+          "provider": "Decider",
+          "model": "decider-4b-v2",
+          "contract": 7,
+          "score": 0.9489700000000001
+        }
+      }
+    ]
   }
 }

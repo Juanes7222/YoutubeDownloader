@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 from ytdl_core.cli.arg_parser import parse_args
-from ytdl_core.cli.tui import Dashboard
+from ytdl_core.cli.tui import Dashboard, SongDisposition
 from ytdl_core.cli.tui_compare import Compare
 from ytdl_core.cli.tui_events import TerminalEvents
 from ytdl_core.cli.tui_session import History
@@ -93,6 +93,57 @@ def pending_changes(folder):
         return db.execute(
             "SELECT song,token,payload FROM review_downloads ORDER BY rowid"
         ).fetchall()
+
+
+def test_discard_song_from_review_and_comparison(folder):
+    local, failed = (ARTIST, "Alerta"), (ARTIST, "Fallida")
+    original = load_state(folder)
+
+    async def run():
+        first = open_session(folder)
+        first.choices[failed] = [dict(id="abcdefghijk", source="youtube", title="Otra")]
+        async with first.run_test(size=(80, 24)) as pilot:
+            await pilot.press("down", "ctrl+x", "escape")
+            assert first.selected() == local and not first.review.closed
+            await pilot.press("ctrl+x", "down", "enter")
+            assert first.review.closed[local] == "Excluida"
+            assert local not in first.keys and first.selected() == failed
+            await pilot.press("c", "ctrl+x")
+            assert isinstance(first.screen, SongDisposition)
+            await pilot.press("escape")
+            assert isinstance(first.screen, Compare)
+            await pilot.press("ctrl+x", "enter")
+            assert first.screen is first.home
+            assert first.review.closed[failed] == "Sin versión"
+            assert failed not in first.keys and not first.review.downloads
+            await pilot.press("u")
+            assert failed not in first.review.closed and first.selected() == failed
+            await pilot.press("x", "enter")
+            assert first.review.closed[failed] == "Sin versión"
+
+        assert load_state(folder) == original
+        assert (folder / "Alerta.mp3").read_bytes() == b"mock"
+        assert not (folder / "rules.json").exists()
+        assert not pending_changes(folder)
+
+        args = parse_args(["download", "song.json", "--tui", "--output", str(folder)])
+        batch = Dashboard(args, Config(), {ARTIST: ["Alerta", "Fallida"]}, TerminalEvents(), Mock())
+        async with batch.run_test():
+            assert all(batch.queue[pair]["status"] == "skipped" for pair in (local, failed))
+            batch.dl.download_batch.assert_not_called()
+
+        reopened = open_session(folder, all_library=True)
+        async with reopened.run_test(size=(80, 24)) as pilot:
+            assert local not in reopened.keys and failed not in reopened.keys
+            await pilot.press("d")
+            assert set(reopened.keys) == {local, failed}
+            await pilot.press("ctrl+r", "enter", "d")
+            assert set(reopened.keys) == {local, failed}
+            await pilot.press("s")
+            assert reopened.selected() not in reopened.review.closed
+            assert len(reopened.review.closed) == 1
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("batch", [False, True])

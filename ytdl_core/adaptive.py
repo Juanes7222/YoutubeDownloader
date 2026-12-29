@@ -12,8 +12,10 @@ REASONS = {
     "different_recording": "El identificador de grabación difiere del solicitado",
     "conflicting_credits": "Las fuentes discrepan sobre los intérpretes",
     "conflicting_releases": "Compiten ediciones distintas sin confirmación",
+    "uncorroborated_release": "Esta edición no coincide con la publicación corroborada",
     "different_credit": "Se acredita a otro intérprete",
     "different_artist_id": "El ID de artista corresponde a otro intérprete",
+    "ambiguous_artist_profile": "Más de una formación del artista tiene este título",
     "different_guest": "Participa otro artista invitado",
     "requested_version_absent": "No figura la versión solicitada",
     "backing_album": "El álbum contiene pistas de acompañamiento",
@@ -57,6 +59,8 @@ REASONS = {
     "audio_unresolved": "La comparación acústica no confirma la misma interpretación",
     "fingerprint_match": "Coincidencia acústica de los dos finalistas",
     "same_listing": "Misma edición según el catálogo, sin confirmación acústica",
+    "equivalent": "El modelo considera equivalentes estas publicaciones",
+    "artist_absent": "El título y los créditos no identifican al intérprete",
     "catalogue_duration": "Mismo álbum, créditos y duración similar en el catálogo",
     "standard_release": "Se priorizó la edición sin marcas de versión alternativa",
     "credited_track": "Pista de álbum con intérprete acreditado frente a una republicación",
@@ -203,6 +207,7 @@ def trace_selection(ranked, winner, threshold):
     ).get("result") in {
         "fingerprint_match",
         "same_listing",
+        "equivalent",
     }:
         trace["basis"] = reason_text(winner["_decision_comparison"]["result"])
     elif winner.get("_decision_evaluated"):

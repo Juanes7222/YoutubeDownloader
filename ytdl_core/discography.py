@@ -10,7 +10,7 @@ from collections import Counter
 from ytmusicapi import YTMusic
 
 from .cache import caches
-from .matching import VERSION_WORDS, combined_track, guest, norm
+from .matching import VERSION_WORDS, catalogue_credit_fields, combined_track, guest, norm
 from .utils import strip_featuring
 
 # Concurrent songs for an artist should only trigger a single catalogue scan.
@@ -107,12 +107,13 @@ def _read_artist(artist, cfg):
             if not vid or not track.get("title") or track.get("isAvailable") is False:
                 continue
             url = f"https://www.youtube.com/watch?v={vid}"
+            artists, artist_ids = catalogue_credit_fields(credits)
             tracks.append(
                 {
                     "id": vid,
                     "title": track["title"],
-                    "artists": [a["name"] for a in credits if a.get("name")],
-                    "artist_ids": [a["id"] for a in credits if a.get("id")],
+                    "artists": artists,
+                    "artist_ids": artist_ids,
                     "channel": credits[0]["name"],
                     "channel_id": channel,
                     "duration": track.get("duration_seconds") or 0,

@@ -23,9 +23,21 @@ _DECORATION = re.compile(
 )
 _QUOTES = str.maketrans({c: " " for c in '"“”«»„'})
 _HASHTAGS = re.compile(r"(?:\s+#[\w-]+)+\s*$")
-_SEPARATOR = re.compile(r"\s*\|\s*|\s+[-–—]\s+")
+_SEPARATOR = re.compile(r"\s*\|+\s*|\s+[-–—]\s+")
+_CREDIT_SEPARATOR = re.compile(r"\s*[-–—|]+\s*")
 _ALBUM_FIELD = re.compile(r"\s*(?:del\s+)?[áa]lbum(?:\s*:\s*|\s+)\S.*", re.I)
 _FEATURE = re.compile(r"\s+(?:feat(?:uring)?|ft)\.?\s+", re.I)
+
+# Display credits documented in the local catalogue. Short names require the
+# YouTube Music artist ID, since other performers can publish under those names.
+_ARTIST_PROFILES = {
+    "melissa quiles": ("Melissa", "UCrGBSjQ18_Gbqhe2uoCi2GA"),
+    "stanislao marino": ("Marino", "UCS1BwuwiS5GqxuY0SpwC3mA"),
+}
+_DEVIA_PROFILES = (
+    ("Dúo Hermanos Devia", "UCQnRzuufGxgrRJz8pXEV2Xw"),
+    ("Trío Hermanos Devia", "UC-Zt2k7P2Z5xsFkpKFU-Gpw"),
+)
 
 
 @lru_cache(maxsize=4096)
@@ -181,9 +193,66 @@ def credit_match(artist, name):
     )
 
 
+def catalogue_artist_profile(artist, song, index, artist_id=None):
+    """Resolve a catalogue display name, returning ambiguity separately."""
+    who = norm(strip_featuring(artist))
+    if who != "hermanos devia":
+        return _ARTIST_PROFILES.get(who), False
+    if artist_id:
+        return next((profile for profile in _DEVIA_PROFILES if profile[1] == artist_id), None), False
+
+    wanted = norm(strip_featuring(song))
+    matches = []
+    for name, profile_id in _DEVIA_PROFILES:
+        catalogue = index.get(norm(name), {})
+        if catalogue.get("channel") != profile_id:
+            return None, False
+        if any(norm(strip_featuring(title)) == wanted for title in catalogue.get("titles", ())):
+            matches.append((name, profile_id))
+    return (matches[0] if len(matches) == 1 else None), len(matches) > 1
+
+
+def catalogue_credit_fields(credits):
+    named = [credit for credit in credits if credit.get("name")]
+    ids = [credit.get("id") for credit in named]
+    return [credit["name"] for credit in named], ids if any(ids) else []
+
+
+def _catalogue_credit_position(row, profile):
+    if not profile or row.get("_credit_conflict"):
+        return None
+    if (row.get("_source") or row.get("source")) not in {"ytmusic_api", "ytmusic_album"}:
+        return None
+    names, ids = row.get("artists") or (), row.get("artist_ids") or ()
+    if len(names) != len(ids):
+        return None
+    name, profile_id = profile
+    return next(
+        (i for i, (credit, artist_id) in enumerate(zip(names, ids))
+         if artist_id == profile_id and norm(credit) == norm(name)),
+        None,
+    )
+
+
+@lru_cache(maxsize=4096)
+def split_artist_byline(artist, title):
+    # Fan captions often separate the performer with a bare dash or double bar.
+    # Strip that field only when it credits the requested artist at an edge.
+    who = norm(strip_featuring(artist))
+    fields = _CREDIT_SEPARATOR.split(title)
+    if who and len(fields) > 1:
+        for edge in (0, -1):
+            credit = norm(fields[edge])
+            if credit == who or credit.removeprefix("duo ").removeprefix("los ") == who.removeprefix("los "):
+                return " - ".join(fields[1:] if edge == 0 else fields[:-1]), fields[edge]
+    return title, ""
+
+
 @lru_cache(maxsize=4096)
 def title_parts(artist, title):
     main, _ = title_fields(artist, title)
+    main, _ = split_artist_byline(artist, main)
+    who = norm(strip_featuring(artist))
     alias = ""
     parts = re.fullmatch(r"(.+?)\s*[(]([^()]+)[)]\s*", main)
     if parts:
@@ -192,7 +261,6 @@ def title_parts(artist, title):
     clean = norm(strip_featuring(main))
     clean = " ".join(remove_matching_noise(_DECORATION.sub(" ", clean)).split())
     clean = re.sub(r" music video$", "", clean)
-    who = norm(strip_featuring(artist))
     if who and who in clean:
         clean = re.sub(r"^(?:\d{1,2} (?:19\d\d |20\d\d )?)?(?=" + re.escape(who) + r" )", "", clean)
     if who and clean != who:
@@ -249,17 +317,16 @@ def guest(text):
     return norm(_guest_field(text))
 
 
-def role_conflict(row, artist, song, rule):
+def role_conflict(row, artist, song, rule, alias_position=None):
     names = row.get("artists") or []
     ids = row.get("artist_ids") or []
     requested = guest(song) or guest(artist)
     actual = guest(row.get("title") or "")
     target = norm(strip_featuring(artist))
-    if actual and (
-        target == actual
-        or target in [norm(n) for n in re.split(r",|&", _guest_field(row.get("title") or ""))]
-    ):
-        return "guest_only"
+    if actual:
+        named_guests = {actual, *(norm(n) for n in re.split(r",|&", _guest_field(row.get("title") or "")))}
+        if target in named_guests or (alias_position is not None and norm(names[alias_position]) in named_guests):
+            return "guest_only"
     if requested and actual and requested != actual:
         return "different_guest"
     if requested and not actual and not any(credit_match(requested, n) for n in names):
@@ -269,7 +336,7 @@ def role_conflict(row, artist, song, rule):
     if rule.get("artist_id") and ids and rule["artist_id"] not in ids:
         return "different_artist_id"
     roles = row.get("artist_roles") or []
-    positions = [i for i, n in enumerate(names) if credit_match(artist, n)]
+    positions = [i for i, n in enumerate(names) if i == alias_position or credit_match(artist, n)]
     if rule.get("artist_id") and len(ids) == len(names) and ids:
         positions = [i for i in positions if ids[i] == rule["artist_id"]]
         if not positions:
@@ -284,7 +351,7 @@ def role_conflict(row, artist, song, rule):
     return ""
 
 
-def evidence(row, artist, song, weights, rule):
+def evidence(row, artist, song, weights, rule, *, profile=None, ambiguous_profile=False):
     title = row.get("title") or ""
     main, alias = title_parts(artist, title)
     target = norm(strip_featuring(song))
@@ -302,7 +369,8 @@ def evidence(row, artist, song, weights, rule):
     channel = norm(row.get("channel") or row.get("uploader") or "")
     who = norm(strip_featuring(artist))
     credit = row.get("artists") or []
-    explicit = any(credit_match(artist, name) for name in credit)
+    alias_position = _catalogue_credit_position(row, profile)
+    explicit = alias_position is not None or any(credit_match(artist, name) for name in credit)
     publisher = (
         channel.removesuffix(" topic")
         .removesuffix("vevo")
@@ -317,6 +385,7 @@ def evidence(row, artist, song, weights, rule):
     trusted = bool(rule.get("channel_id") and row.get("channel_id") == rule["channel_id"])
     row["_validated_channel"] = trusted
     row["_main_title"], row["_alias"] = main, alias
+    row.pop("_catalogue_artist_alias", None)
     key = f"{platform(row)}:{media_id(row)}"
     row["_confirmed"] = key in rule.get("accept", [])
     if key in rule.get("reject", []):
@@ -332,8 +401,18 @@ def evidence(row, artist, song, weights, rule):
         row["_confirmed"] = True
     if row["_confirmed"]:
         return ""
-    if reason := role_conflict(row, artist, song, rule):
+    if ambiguous_profile and not rule.get("artist_id"):
+        return "ambiguous_artist_profile"
+    if profile in _DEVIA_PROFILES:
+        other_name, other_id = next(p for p in _DEVIA_PROFILES if p != profile)
+        if other_id in (row.get("artist_ids") or ()) or any(
+            f" {norm(other_name)} " in f" {norm(text)} " for text in (*credit, credit_fields)
+        ):
+            return "different_artist_id"
+    if reason := role_conflict(row, artist, song, rule, alias_position):
         return reason
+    if alias_position is not None:
+        row["_catalogue_artist_alias"] = credit[alias_position]
     if rule.get("recording_id") and row.get("recording_id") != rule["recording_id"]:
         if row.get("recording_id"):
             return "different_recording"

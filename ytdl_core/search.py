@@ -16,7 +16,8 @@ from .adaptive import plan_queries
 from .cache import caches
 from .config import Config
 from .matching import (
-    compatible_title, credit_match, guest, media_id, platform, playlist_release_conflict, rule_key,
+    catalogue_artist_profile, catalogue_credit_fields, compatible_title, credit_match, guest,
+    media_id, platform, playlist_release_conflict, rule_key,
 )
 from .ratelimit import limiters
 from .scorer import rank_results, score_youtube_result  # noqa: F401 — re-exported
@@ -97,7 +98,7 @@ def search_ytmusic_official(artist: str, song: str, opts: dict) -> list[dict]:
         if not video_id:
             continue
 
-        artists = [a.get("name", "") for a in (track.get("artists") or []) if a.get("name")]
+        artists, artist_ids = catalogue_credit_fields(track.get("artists") or [])
         channel_name = artists[0] if artists else "YouTube Music"
 
         structured_results.append(
@@ -115,7 +116,7 @@ def search_ytmusic_official(artist: str, song: str, opts: dict) -> list[dict]:
                 else None,
                 "album": (track.get("album") or {}).get("name"),
                 "album_id": (track.get("album") or {}).get("id"),
-                "artist_ids": [a["id"] for a in track.get("artists") or [] if a.get("id")],
+                "artist_ids": artist_ids,
                 "year": track.get("year"),
                 "view_count": 0,
                 "_source": "ytmusic_api",
@@ -510,7 +511,7 @@ def search_ytmusic_album(artist: str, song: str, album: str, opts: dict) -> list
         return []
 
     video_id = best_entry["videoId"]
-    artists = [a.get("name", "") for a in best_entry.get("artists", []) if a.get("name")]
+    artists, artist_ids = catalogue_credit_fields(best_entry["artists"])
     channel = artists[0] if artists else "YouTube Music"
     return [
         {
@@ -526,7 +527,7 @@ def search_ytmusic_album(artist: str, song: str, album: str, opts: dict) -> list
             "album": best_entry["album"],
             "album_id": best_entry["album_id"],
             "year": best_entry["year"],
-            "artist_ids": [a["id"] for a in best_entry["artists"] if a.get("id")],
+            "artist_ids": artist_ids,
             "_source": "ytmusic_album",
         }
     ]
@@ -547,15 +548,28 @@ def _dedup_results(results: list[dict], k=30) -> list[dict]:
         if source in {"ytmusic_api", "ytmusic_album"}:
             previous = row.get("artists") or []
             current = item.get("artists") or []
-            if (
-                previous
-                and current
-                and not any(credit_match(a, b) for a in previous for b in current)
-            ):
+            previous_ids = row.get("artist_ids") or []
+            current_ids = item.get("artist_ids") or []
+            previous_lead = previous_ids[0] if previous_ids else None
+            current_lead = current_ids[0] if current_ids else None
+            if previous_lead and current_lead:
+                conflict = previous_lead != current_lead
+            else:
+                conflict = previous and current and not any(
+                    credit_match(a, b) for a in previous for b in current
+                )
+            if conflict:
                 row["_credit_conflict"] = True
             if row.get("_source") != "ytmusic_album":
                 row["_source"] = source
-            for field in ("artists", "album", "album_id", "year", "artist_ids", "artist_roles", "recording_id", "duration"):
+            if current:
+                if current != previous or current_ids:
+                    row["artist_ids"] = current_ids
+                    row["artist_roles"] = item.get("artist_roles") or []
+                elif item.get("artist_roles"):
+                    row["artist_roles"] = item["artist_roles"]
+                row["artists"] = current
+            for field in ("album", "album_id", "year", "recording_id", "duration"):
                 if item.get(field):
                     row[field] = item[field]
         for field in (
@@ -648,6 +662,11 @@ def merge_catalog(rows, tracks, artist, song, k):
 def supplement_catalog(rows, artist, song, cfg, opts, cache=True, channel_trust=None):
     rule = cfg.SELECTION_RULES.get(rule_key(artist, song), {})
     local = cfg.ARTIST_INDEX.get(normalize_title(artist))
+    profile, _ = catalogue_artist_profile(artist, song, cfg.ARTIST_INDEX, rule.get("artist_id"))
+    if not local and profile:
+        candidate = cfg.ARTIST_INDEX.get(normalize_title(profile[0]))
+        if candidate and candidate.get("channel") == profile[1]:
+            local = candidate
     if not (local or cfg.DEEP_SEARCH) or rule.get("youtube_id"):
         return rows
     from .discography import artist_catalog, catalog_hint, find_tracks

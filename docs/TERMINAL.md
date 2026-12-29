@@ -207,6 +207,13 @@ cuando ese es el único impedimento. El inspector muestra el motivo del
 desempate y avisa si la búsqueda se quedó sin candidatos antes de consultar
 al modelo.
 
+Un mismo audio puede aparecer en varios canales o álbumes. El canal identifica
+a quien publicó la pista. Los créditos del intérprete se evalúan por separado.
+Si el catálogo respalda dos publicaciones de la misma edición, basta con elegir
+una. Cuando los datos apuntan al álbum del artista y a una recopilación posterior,
+se prefiere el álbum. Si hay evidencia contradictoria sobre el intérprete, el
+idioma o la interpretación, la canción sigue pendiente.
+
 Si existe `auditoria_song/auditoria.csv`, el programa consulta las entradas
 confirmadas con el mismo artista y título, un ID de YouTube y otra fuente
 de catálogo. Si la búsqueda queda sin candidatos aptos puede consultar los
@@ -374,6 +381,12 @@ guarda la nueva versión.
 - **Ctrl+E** reintenta en lote las fallidas del alcance actual que admiten
   reintento y tienen una versión ya confirmada. Las canciones que requieren
   elegir una versión siguen pendientes de revisión.
+- **Ctrl+X** descarta la canción entera desde Revisión o la comparación. Elige
+  **Ninguna versión satisfactoria** o **Ya no quiero esta canción**. Ambas
+  decisiones se guardan en la biblioteca, conservan cualquier archivo local y
+  dejan la canción fuera de las descargas del TUI. En **D Revisadas**, pulsa
+  **S** o **Intro** para retomarla. **X** rechaza la grabación local o abre el
+  diálogo de descarte si la canción carece de archivo.
 - Si falla un cambio, se conserva el archivo anterior y la canción vuelve
   a la lista. Pulsa **C** para volver a elegir una versión.
 - **Q** y luego **P** guarda la cola y cierra el panel. Con **Q** e **Intro**
@@ -495,6 +508,7 @@ Usa **←** y **→** para cambiar de botón antes de pulsar **Intro**.
 | `F5` | Recargar el estado y el historial al terminar el lote |
 | Intro, I, Esc | Ejecutar la acción recomendada en Revisión, ampliar el inspector y volver a la tabla |
 | `Ctrl+E` | Reintentar las fallidas de Revisión con versión confirmada |
+| `Ctrl+X` | Descartar la canción entera y registrar el motivo |
 | `Z`, `<`, `>` | Ampliar la tabla o cambiar el ancho del inspector |
 | `M`, `T` | Alternar detalle simple o avanzado y cambiar el tema de la sesión |
 | `?`, Ctrl+P | Ver ayuda y abrir la paleta de comandos |

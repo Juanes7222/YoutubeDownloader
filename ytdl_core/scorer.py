@@ -26,7 +26,9 @@ from .config import (
 from .editions import assess_editions, edition_conflict, edition_tags, unresolved
 from .learned import predict
 from .matching import (
+    catalogue_artist_profile,
     combined_track,
+    credit_match,
     evidence,
     media_id,
     platform,
@@ -71,6 +73,8 @@ class QueryContext:
     forbidden_matcher: PhraseMatcher
     live_matcher: PhraseMatcher
     soft_matcher: PhraseMatcher
+    artist_profile: tuple[str, str] | None = None
+    ambiguous_profile: bool = False
 
 
 def build_query_context(
@@ -89,6 +93,8 @@ def build_query_context(
     forbidden_matcher = phrase_matcher(forbidden)
     live_matcher = phrase_matcher(live)
     query_text = f"{artist} {song}"
+    rule = cfg.SELECTION_RULES.get(rule_key(artist, song), {})
+    profile, ambiguous = catalogue_artist_profile(artist, song, cfg.ARTIST_INDEX, rule.get("artist_id"))
     return QueryContext(
         artist=artist,
         song=song,
@@ -99,6 +105,8 @@ def build_query_context(
         forbidden_matcher=forbidden_matcher,
         live_matcher=live_matcher,
         soft_matcher=phrase_matcher(soft),
+        artist_profile=profile,
+        ambiguous_profile=ambiguous,
     )
 
 
@@ -139,7 +147,8 @@ def score_youtube_result(
         # Standalone scoring must also respect explicit feedback and edition conflicts.
         check = dict(result)
         conflict = evidence(
-            check, artist, song, {}, config.SELECTION_RULES.get(rule_key(artist, song), {})
+            check, artist, song, {}, config.SELECTION_RULES.get(rule_key(artist, song), {}),
+            profile=context.artist_profile, ambiguous_profile=context.ambiguous_profile,
         )
         if check.get("_confirmed"):
             return 500, {"confirmed_recording": 500}
@@ -150,8 +159,10 @@ def score_youtube_result(
             "backing_album",
             "language_conflict",
             "unconfirmed_album",
+            "ambiguous_artist_profile",
         }:
             return -9999, {"hard_reject_" + conflict: -9999}
+        result = check
 
     entry = result
     raw_title = entry.get("title") or ""
@@ -213,6 +224,8 @@ def score_youtube_result(
             ),
             default=0,
         )
+        if entry.get("_catalogue_artist_alias"):
+            artist_match = 100
 
         if song_match >= 80 and artist_match >= 80:
             artist_factor = artist_match / 100.0
@@ -254,7 +267,9 @@ def score_youtube_result(
     if song_match < 55:
         return -9999, {"hard_reject_song_absent": -9999}
 
-    artist_presence = max(artist_in_title, artist_in_channel)
+    # Structured performer credits and the uploader are independent fields.
+    credited_artist = any(credit_match(artist, name) for name in entry.get("artists") or ())
+    artist_presence = max(artist_in_title, artist_in_channel, 100 if credited_artist else 0)
     if artist_presence < 50:
         return -9999, {"hard_reject_artist_absent": -9999}
 
@@ -364,6 +379,7 @@ def rank_results(
             audited
             and platform(entry) == "youtube"
             and audited == (media_id(entry), normalize_title(entry.get("album") or ""))
+            and (not context.artist_profile or (entry.get("artist_ids") or [None])[0] == context.artist_profile[1])
         )
         entry["_reference_duration"] = mb_duration_seconds
         for key in (
@@ -378,6 +394,8 @@ def rank_results(
             "_edition_risk",
         ):
             entry.pop(key, None)
+        conflict = evidence(entry, artist, song, weights, rule, profile=context.artist_profile,
+                            ambiguous_profile=context.ambiguous_profile)
         score, breakdown = score_youtube_result(
             entry,
             artist,
@@ -387,7 +405,6 @@ def rank_results(
             channel_trust,
             context=context,
         )
-        conflict = evidence(entry, artist, song, weights, rule)
         version_issue = edition_conflict(entry, song, rule)
         conflict = conflict or version_issue
         if entry.get("_confirmed"):

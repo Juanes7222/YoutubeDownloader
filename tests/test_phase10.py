@@ -44,7 +44,12 @@ def select(rows, audio=None, votes=("unknown", "unknown"), performer="requested"
                 "choice": votes[int(key.startswith("reversed_match"))],
             }.get(kind, "unknown")
             output[key] = {
-                "probabilities": {name: float(name == selected) for name in q["criteria"]}
+                "probabilities": {
+                    name: float(
+                        selected.get(name, 0) if isinstance(selected, dict) else name == selected
+                    )
+                    for name in q["criteria"]
+                }
             }
         return output
 
@@ -124,6 +129,74 @@ def test_catalogue_prefers_album_before_collection_and_preserves_other_gates():
     assert select(pair(album="Grandes éxitos"), audio=lambda *_: "different")[0] is None
 
 
+def test_unavailable_audio_can_fall_back_to_the_original_album():
+    rows = pair(album="Primera Colección", year="2007")
+    rows[0]["year"] = "1994"
+    best, _ = select(rows, audio=lambda *_: "unavailable")
+    assert best["id"] == "aaaaaaaaaaa"
+    assert best["_decision_comparison"]["result"] == "album_before_collection"
+
+
+def test_optional_guest_credit_can_be_missing_from_one_listing_of_the_same_album():
+    rows = pair()
+    rows[0]["title"] += " (feat. Otro Cantante)"
+    best, ranked = select(rows)
+    assert best["_decision_comparison"]["result"] == "same_listing"
+    assert best["_resolved_peers"]
+    from ytdl_core.active_review import capture_competition
+
+    capture_competition(ranked)
+    assert "_competition" not in best
+
+
+def test_tie_prefers_standard_edition_to_a_marked_live_version_of_same_release():
+    case = question_controls()[0]
+    original = dict(case["pool"][0], id="aaaaaaaaaaa", _source="ytmusic_api")
+    live = dict(
+        original,
+        id="bbbbbbbbbbb",
+        title=original["title"] + " (En Vivo)",
+        album=original["album"] + " (En Vivo)",
+        duration=original["duration"] + 6,
+    )
+    rows = [
+        row
+        for row, _, _ in rank_results(
+            [original, live], case["artist"], case["song"], None, Config()
+        )
+    ]
+    best, _ = select(rows)
+    assert best["id"] == original["id"]
+
+
+def test_a_separate_uploader_does_not_erase_structured_performer_credit():
+    row = dict(
+        id="123456",
+        title="Hijo de David",
+        _source="soundcloud",
+        duration=196,
+        artists=["Benjamin Rivera"],
+        channel="Un canal de un oyente",
+    )
+    [(candidate, score, _)] = rank_results(
+        [row], "Benjamín Rivera", "Hijo de David", None, Config()
+    )
+    assert score >= Config().SCORE_THRESHOLD_REJECT
+    assert candidate["_artist_credit"]
+
+
+def test_repost_byline_supports_an_uncertain_credit_but_cannot_overrule_a_veto():
+    case = question_controls()[0]
+    row = dict(case["pool"][0], _source="youtube", artists=[], artist_ids=[], channel="Oyente")
+    row.pop("description", None)
+    row["title"] = f"{case['artist']}-{case['song']}"
+    rows = [r for r, _, _ in rank_results([row], case["artist"], case["song"], None, Config())]
+    assert select(rows, performer={"requested": 0.46, "unknown": 0.49, "author": 0.05})[0]
+    assert select(rows, performer={"requested": 0.46, "unknown": 0.34, "author": 0.20})[0] is None
+    assert select(rows, performer="author")[0] is None
+    assert select(rows, performer="unknown")[0] is None
+
+
 def test_credit_distribution_requires_more_support_than_all_contrary_roles():
     from ytdl_core.catalogue_choice import _safe
 
@@ -189,6 +262,58 @@ def test_local_audit_requires_independent_confirmation_and_exact_release(tmp_pat
     ):
         path.write_text(header + change, encoding="utf8")
         assert not load_references(path)
+
+
+def test_catalogue_reference_accepts_only_documented_alias_with_its_artist_id(tmp_path):
+    from ytdl_core.catalogue_choice import load_references
+    from ytdl_core.matching import rule_key
+
+    artist, song = "Stanislao Marino", "Te Alabo"
+    path = tmp_path / "audit.csv"
+    header = "Resultado;Acción;Enlace;Otro enlace;Artista solicitado;Canción solicitada;Crédito encontrado;Título encontrado;Álbum\n"
+    listing = "Confirmada;Conservar;https://www.youtube.com/watch?v=aaaaaaaaaaa;https://music.apple.com/us/album/example;Stanislao Marino;Te Alabo;Marino;Te Alabo;El Viaje\n"
+    path.write_text(header + listing, encoding="utf8")
+    references = load_references(path)
+    assert references == {rule_key(artist, song): ("aaaaaaaaaaa", "el viaje")}
+    cfg = Config(CATALOGUE_REFERENCES=references)
+    row = dict(question_controls()[0]["pool"][0], id="aaaaaaaaaaa", title=song, album="El Viaje",
+               _source="ytmusic_api", artists=["Marino"], artist_ids=["UCS1BwuwiS5GqxuY0SpwC3mA"])
+    [(right, _, _), (wrong, _, _)] = rank_results(
+        [row, dict(row, artists=[artist], artist_ids=["other"])], artist, song, None, cfg
+    )
+    assert right["_artist_credit"] and right["_catalogue_reference"]
+    assert not wrong["_catalogue_reference"]
+    for altered in (listing.replace("Marino;Te Alabo;El Viaje", "Otro;Te Alabo;El Viaje"),
+                    listing.replace("https://music.apple.com/us/album/example", "")):
+        path.write_text(header + altered, encoding="utf8")
+        assert not load_references(path)
+
+
+def test_corroborated_release_can_resolve_two_uncertain_reposts_without_allowing_fallback():
+    from ytdl_core.core import MusicDownloader
+
+    original, release_rival = pair(album="Otro álbum")
+    original["_catalogue_reference"] = True
+    reposts = pair(duration=242)
+    for index, repost in enumerate(reposts):
+        repost.update(id=f"repost{index}", _source="youtube", album=None, artist_ids=[],
+                      artists=[], _artist_credit=False)
+    rows = [original, release_rival, *reposts]
+    best, ranked = select(rows)
+    assert best is not None and best["id"] == original["id"]
+    assert best["_decision_comparison"] == {
+        "result": "corroborated_release", "abstention": "finalists_unknown", "votes": ["unknown"] * 2,
+    }
+    for alternative, _, _ in ranked[1:]:
+        assert not MusicDownloader._accepts_alternate(None, alternative)
+    assert select(rows, votes=("neither", "neither"))[0] is None
+    assert select(rows, audio=lambda *_: "different")[0] is None
+
+
+def test_audit_does_not_promote_an_unrequested_live_release():
+    original, live = pair(title="Caminos de Luz (En Vivo)", album="Otro álbum (En Vivo)")
+    live["_catalogue_reference"] = True
+    assert select([original, live])[0] is None
 
 
 def test_missing_track_from_audit_still_passes_through_all_filters(monkeypatch):

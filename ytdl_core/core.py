@@ -2414,7 +2414,11 @@ class MusicDownloader:
         rather than an automatic download.
         """
         self._copy_decision(result, entry)
-        result.decision_needs_review = self._needs_review(result) or bool(entry.get("_fp_risk"))
+        competition = result.selection_trace.get("competition") or {}
+        result.decision_needs_review = self._needs_review(result) or bool(
+            entry.get("_fp_risk")
+            and (not entry.get("_resolved_peers") or competition.get("close"))
+        )
 
     def _needs_review(self, result: "DownloadResult") -> bool:
         """Whether a human should look at this pick before trusting it."""

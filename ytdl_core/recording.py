@@ -5,13 +5,13 @@ from __future__ import annotations
 from statistics import mean
 
 from . import decision_questions as dq
-from .catalogue_choice import resolve_catalogue
-from .matching import guest, norm, VERSION_WORDS
+from .catalogue_choice import prefer_catalogue_release, resolve_catalogue
+from .matching import guest, media_id, norm, platform, split_artist_byline, VERSION_WORDS
 from .question_evidence import inspect_metadata
 
 from .editions import prefer_original, same_recording, unresolved
 
-VERSION = 7
+VERSION = 8
 PERFORMER = {
     "requested": "Requested artist is the lead performer in the track credits or title.",
     "shared": "Explicit co-lead or equal duet partner.",
@@ -73,6 +73,11 @@ def questions_for(row, dialect, metadata):
         "roles": row.get("artist_roles") or [],
         "credit_note": notes["artist"],
     }
+    _, byline = split_artist_byline(metadata["artist"], row["title"])
+    if byline:
+        credit["title_byline"] = byline
+    if row.get("_catalogue_artist_alias"):
+        credit["verified_catalogue_name_for_requested_artist"] = row["_catalogue_artist_alias"]
     questions = {
         "song": {
             "type": dialect.noul,
@@ -173,9 +178,26 @@ def _judge(client, row, song, metadata, samples, runs):
     ):
         failed.append("song")
     lead = dims["artist.requested"] + dims["artist.shared"]
-    if sum(dims["artist." + key] for key in ("other", "conflict", "guest", "author")) >= 0.5:
+    contrary = sum(dims["artist." + key] for key in ("other", "conflict", "guest", "author"))
+    byline_support = (
+        lead >= 0.40
+        and lead >= 6 * contrary
+        and dims["song"] >= 0.85
+        and row.get("_title_similarity") == 1
+        and not evidence["notes"]["artist"]
+        and not evidence["issues"]
+        and not unresolved(row)
+        and not row.get("_credit_conflict")
+        and bool(split_artist_byline(metadata["artist"], row["title"])[1])
+    )
+    if contrary >= 0.5:
         failed.append("artist")
-    elif lead < 0.5 and not row.get("_validated_channel") and not row.get("_artist_credit"):
+    elif (
+        lead < 0.5
+        and not byline_support
+        and not row.get("_validated_channel")
+        and not row.get("_artist_credit")
+    ):
         failed.append("unresolved_performer")
     if row.get("_role_risk") and lead < 0.75:
         failed.append("unresolved_role")
@@ -273,7 +295,7 @@ def _answers(client, state, questions, model, runs):
     return client._evaluate(state, questions, model)
 
 
-def _same_listing(a, b):
+def _same_listing(a, b, *, requested_guest=""):
     """Two independently eligible entries for one catalogue issue, not audio proof."""
     if any(
         unresolved(row)
@@ -289,13 +311,14 @@ def _same_listing(a, b):
     for key in ("recording_id", "album_id", "language", "year"):
         if a.get(key) and b.get(key) and str(a[key]) != str(b[key]):
             return False
+    guests = guest(a["title"]), guest(b["title"])
     return bool(
         a.get("artist_ids")
         and a["artist_ids"] == b.get("artist_ids")
         and [norm(n) for n in a["artists"]] == [norm(n) for n in b["artists"]]
         and a.get("_main_title")
         and a["_main_title"] == b.get("_main_title")
-        and guest(a["title"]) == guest(b["title"])
+        and (guests[0] == guests[1] or (not requested_guest and not all(guests)))
         and a.get("duration")
         and a["duration"] == b.get("duration")
         and norm(a.get("album") or "")
@@ -304,12 +327,21 @@ def _same_listing(a, b):
     )
 
 
-def _tie_result(pair, reason):
+def _tie_result(pair, reason, target):
     for row in pair:
-        comparison = row.setdefault("_decision_comparison", {"votes": []})
-        comparison["result"] = reason
-    # A release-specific catalogue entry carries the album's documented credits.
-    if pair[1].get("_source") == "ytmusic_album" and pair[0].get("_source") != "ytmusic_album":
+        row["_decision_comparison"] = dict(
+            row.get("_decision_comparison") or {"votes": []}, result=reason
+        )
+        row["_resolved_peers"] = [
+            (platform(peer), media_id(peer)) for peer in pair if peer is not row
+        ]
+    first, second = pair
+    metadata = {**target.get("reference", {}), "artist": target["artist"]}
+    # When both qualify, prefer the documented original release.
+    if not prefer_catalogue_release(first, second, metadata, target["song"]) and (
+        prefer_catalogue_release(second, first, metadata, target["song"])
+        or (second.get("_source") == "ytmusic_album" and first.get("_source") != "ytmusic_album")
+    ):
         pair[0], pair[1] = pair[1], pair[0]
 
 
@@ -319,7 +351,7 @@ def _compare_finalists(client, state, judged, remaining, model, runs, audio=None
     if audio:
         verdict = audio(*finalists)
         if verdict == "match":
-            _tie_result(finalists, "fingerprint_match")
+            _tie_result(finalists, "fingerprint_match", state["target"])
             judged[:2] = finalists
             return None
         if verdict in {"different", "uncertain", "insufficient", "cancelled"}:
@@ -383,7 +415,11 @@ def _compare_finalists(client, state, judged, remaining, model, runs, audio=None
         row["_decision_comparison"] = {"votes": votes, "result": decision}
     if decision == "B":
         judged[0], judged[1] = judged[1], judged[0]
-    if decision in ("A", "B", "equivalent"):
+    if decision == "equivalent":
+        _tie_result(finalists, "equivalent", state["target"])
+        judged[:2] = finalists
+        return None
+    if decision in ("A", "B"):
         return None
     # A single uncertain vote does not contradict the catalogue when both
     # listings document the same issue and every directional vote favours
@@ -396,18 +432,19 @@ def _compare_finalists(client, state, judged, remaining, model, runs, audio=None
     undecided = decision == "unknown" or (
         len(album_votes) == 1 and set(votes) == album_votes | {"unknown"}
     )
-    if undecided and _same_listing(*finalists):
-        _tie_result(finalists, "same_listing")
+    target = state["target"]
+    wanted_guest = guest(target["song"]) or guest(target["artist"])
+    if undecided and _same_listing(*finalists, requested_guest=wanted_guest):
+        _tie_result(finalists, "same_listing", target)
         judged[:2] = finalists
         return None
     return "finalists_" + decision
 
 
-def _resolve_release_pair(audio, judged, threshold):
+def _resolve_release_pair(audio, judged, threshold, target):
     """Clear only a mutual publication conflict, without overriding any other veto."""
     if not audio or len(judged) < 2:
         return
-    from .matching import media_id
     from .finalist_audio import compatible
 
     pair = judged[:2]
@@ -420,15 +457,17 @@ def _resolve_release_pair(audio, judged, threshold):
         for i, row in enumerate(pair)
     ):
         return
-    if audio(*pair) != "match":
-        return
+    verdict = audio(*pair)
+    if verdict != "match":
+        return verdict
     for row in pair:
         row["_release_conflict"] = row["_edition_risk"] = False
         row["_decision_failed_gates"] = []
         row["_decision_approved"] = row["_decision_eligible"] = True
         row["_composite_score"] = round(row["_decision_score"] * 100)
-    _tie_result(pair, "fingerprint_match")
+    _tie_result(pair, "fingerprint_match", target)
     judged[:2] = pair
+    return verdict
 
 
 def select_recording(client, artist, song, candidates, reference, runs):
@@ -485,9 +524,9 @@ def select_recording(client, artist, song, candidates, reference, runs):
         ),
         reverse=True,
     )
-    _resolve_release_pair(audio, judged, client.threshold)
+    audio_verdict = _resolve_release_pair(audio, judged, client.threshold, state["target"])
     if (
-        not audio
+        audio_verdict in (None, "unavailable")
         and not judged[0]["_decision_approved"]
         and not any(row.get("_review_reason") == "question_budget" for row in skipped)
     ):

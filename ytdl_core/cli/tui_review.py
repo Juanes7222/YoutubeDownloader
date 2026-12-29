@@ -21,6 +21,10 @@ from .tui_events import failure_code, plain
 
 RETRYABLE = {"connection_reset", "timeout", "server_error", "http_429"}
 UNAVAILABLE = {"http_403", "drm", "unavailable"}
+SONG_DECISIONS = {
+    "Sin versión": "Ninguna versión satisfactoria",
+    "Excluida": "Ya no quiero esta canción",
+}
 
 
 def retry_choice(pair, item, rules, history, candidates):
@@ -112,6 +116,14 @@ def review_card(pair, item, accent, decision=None, error=None, action=None):
     card = Text()
     card.append(plain(pair[1]) + "\n", "bold")
     card.append(plain(pair[0]) + "\n", accent)
+    if decision in SONG_DECISIONS:
+        card.append("\n" + SONG_DECISIONS[decision] + "\n", "bold yellow")
+        card.append("Fuera de las descargas del TUI\n", "dim")
+        if item["path"]:
+            card.append("Archivo local conservado\nL  Escuchar\n", "dim")
+        if action:
+            card.append("\nIntro o S  Retomar canción", accent)
+        return card
     if error:
         card.append("\nCAMBIO FALLIDO\n", "bold red")
         card.append(error + "\nC para elegir otra versión\n")
@@ -157,12 +169,12 @@ def review_card(pair, item, accent, decision=None, error=None, action=None):
     return card
 
 
-def review_items(songs, records, entries, pending, failures, attempts=None):
+def review_items(songs, records, entries, pending, failures, attempts=None, *, closed=()):
     """Include retry-only rows, but never import unrelated requests into a list."""
     pairs = (
         [(a, t) for a, titles in songs.items() for t in titles]
         if songs
-        else list(dict.fromkeys([*records, *failures]))
+        else list(dict.fromkeys([*records, *failures, *closed]))
     )
     items = {}
     for pair in pairs:
@@ -241,7 +253,7 @@ def signature(item):
 
 
 class ReviewPass:
-    """Persist only progress. An edited file or a new result needs a fresh decision."""
+    """Track review progress and decisions about whole songs."""
 
     def __init__(self, args, history, songs):
         self.history = history
@@ -252,6 +264,7 @@ class ReviewPass:
         )
         self.items = {}
         self.done = {}
+        self.closed = {}
         self.downloads = {}
         self.active = None
         self.external = set()
@@ -260,7 +273,7 @@ class ReviewPass:
         self.partial = set()
         self.loaded = False
 
-    def load(self, items, external=None):
+    def load(self, items, external=None, *, closed=None):
         saved = self.history.preference(self.key) if not self.loaded else self.snapshot()
         self.loaded = True
         self.items = items
@@ -268,17 +281,23 @@ class ReviewPass:
         if external:
             self.items.update(external)
         self.done.clear()
+        self.closed = closed or {}
         self.deferred.clear()
         self.partial = {
             p
             for p, item in items.items()
             if p not in self.external
-            and (item["kind"] in ("alert", "failed", "missing") or p in self.errors)
+            and (
+                item["kind"] in ("alert", "failed", "missing")
+                or p in self.errors
+                or p in self.closed
+            )
         }
-        if not isinstance(saved, dict):
-            return
         for pair, item in items.items():
-            record = saved.get(item["key"])
+            if pair in self.closed:
+                self.done[pair] = self.closed[pair]
+                continue
+            record = saved.get(item["key"]) if isinstance(saved, dict) else None
             if not isinstance(record, dict) or record.get("version") != signature(item):
                 continue
             if record.get("partial"):
@@ -296,11 +315,25 @@ class ReviewPass:
                 partial=p in self.partial,
             )
             for p in self.done.keys() | self.deferred
-            if p in self.items
+            if p in self.items and p not in self.closed
         }
 
     def save(self):
         self.history.preference(self.key, self.snapshot())
+
+    def decide_song(self, pair, decision):
+        self.history.set_song_decision(pair, decision)
+        if decision is None:
+            self.closed.pop(pair, None)
+            self.done.pop(pair, None)
+            if self.items[pair]["kind"] in ("local", "new"):
+                self.partial.discard(pair)
+        else:
+            self.closed[pair] = self.done[pair] = decision
+            self.partial.add(pair)
+            self.deferred.discard(pair)
+            self.errors.pop(pair, None)
+        self.save()
 
     def complete(self, pair, action, was_partial, origin=None):
         if pair not in self.items:

@@ -78,8 +78,11 @@ def inspect_metadata(row, artist, song, reference):
     shorter = bool(ref > 0 and duration > 0 and ref - duration > 25 and duration < 0.85 * ref)
     issues = []
     lead = _LEAD.search(description)
-    if lead and norm(artist) and f" {norm(artist)} " not in f" {norm(lead[1])} ":
-        issues.append("conflicting_lead")
+    if lead and norm(artist):
+        credited_lead = norm(lead[1])
+        catalogue_alias = norm(row.get("_catalogue_artist_alias") or "")
+        if credited_lead != catalogue_alias and f" {norm(artist)} " not in f" {credited_lead} ":
+            issues.append("conflicting_lead")
     if shorter and not re.search(
         r"\b(?:edit|fragmento|extracto|excerpt|recorte|preview)\b", requested
     ):

@@ -288,6 +288,9 @@ class History:
                 CREATE TABLE IF NOT EXISTS review_downloads (
                     token TEXT PRIMARY KEY, artist TEXT NOT NULL, song TEXT NOT NULL,
                     payload TEXT NOT NULL, owner TEXT, pid INTEGER, UNIQUE(artist,song));
+                CREATE TABLE IF NOT EXISTS review_song_decisions (
+                    artist TEXT NOT NULL, song TEXT NOT NULL, decision TEXT NOT NULL,
+                    PRIMARY KEY(artist,song));
                 CREATE TABLE IF NOT EXISTS remaining (
                     batch TEXT, artist TEXT, song TEXT, pid INTEGER, fmt TEXT,
                     PRIMARY KEY(batch,artist,song));
@@ -323,10 +326,14 @@ class History:
             raise ValueError("Historial no disponible. No se pudo guardar la elección.")
         try:
             with self.db:
-                self.db.execute(
-                    "INSERT INTO review_downloads VALUES(?,?,?,?,?,?)",
-                    (job.token, *job.pair, payload, self.owner, os.getpid()),
+                result = self.db.execute(
+                    """INSERT INTO review_downloads
+                       SELECT ?,?,?,?,?,? WHERE NOT EXISTS (
+                           SELECT 1 FROM review_song_decisions WHERE artist=? AND song=?)""",
+                    (job.token, *job.pair, payload, self.owner, os.getpid(), *job.pair),
                 )
+                if not result.rowcount:
+                    raise ValueError("La canción está descartada. Retómala en Revisadas.")
         except sqlite3.IntegrityError as exc:
             raise ValueError("Esta canción ya tiene un cambio pendiente en otra sesión.") from exc
         except sqlite3.Error as exc:
@@ -363,6 +370,42 @@ class History:
                 self.db.execute(
                     "DELETE FROM review_downloads WHERE token=? AND owner=?", (token, self.owner)
                 )
+
+    def song_decisions(self):
+        if not self.db:
+            return {}
+        try:
+            return {
+                (artist, song): decision
+                for artist, song, decision in self.db.execute(
+                    "SELECT artist,song,decision FROM review_song_decisions"
+                )
+            }
+        except sqlite3.Error as error:
+            self.disable(error)
+            return {}
+
+    def set_song_decision(self, pair, decision):
+        if not self.db:
+            raise ValueError("No se pudo guardar la decisión. El historial no está disponible.")
+        try:
+            with self.db:
+                if decision is None:
+                    self.db.execute(
+                        "DELETE FROM review_song_decisions WHERE artist=? AND song=?", pair
+                    )
+                    return
+                result = self.db.execute(
+                    """INSERT INTO review_song_decisions
+                       SELECT ?,?,? WHERE NOT EXISTS (
+                           SELECT 1 FROM review_downloads WHERE artist=? AND song=?)
+                       ON CONFLICT(artist,song) DO UPDATE SET decision=excluded.decision""",
+                    (*pair, decision, *pair),
+                )
+                if not result.rowcount:
+                    raise ValueError("Espera a que termine la descarga de esta canción.")
+        except sqlite3.Error as error:
+            raise ValueError("No se pudo guardar la decisión. Inténtalo de nuevo.") from error
 
     def preference(self, name, value=None):
         if self.db:

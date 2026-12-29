@@ -6,7 +6,7 @@ import csv
 import re
 
 from .editions import edition_tags, release_key
-from .matching import guest, media_id, norm, rule_key
+from .matching import catalogue_artist_profile, guest, media_id, norm, platform, rule_key
 
 _CATALOGUE = {"ytmusic_api", "ytmusic_album"}
 _COLLECTION = re.compile(
@@ -29,10 +29,15 @@ def load_references(path):
                 r"https://(?:music\.apple\.com|(?:www\.)?deezer\.com)/", row["Otro enlace"]
             ):
                 continue
-            key = rule_key(row["Artista solicitado"], row["Canción solicitada"])
-            if key != rule_key(row["Crédito encontrado"], row["Título encontrado"]):
+            artist, song = row["Artista solicitado"], row["Canción solicitada"]
+            credited = norm(row["Crédito encontrado"])
+            profile, _ = catalogue_artist_profile(artist, song, {})
+            if norm(song) != norm(row["Título encontrado"]) or not (
+                credited == norm(artist) or (profile and not guest(artist) and credited == norm(profile[0]))
+            ):
                 continue
             if row["Álbum"]:
+                key = rule_key(artist, song)
                 records.setdefault(key, set()).add((link[1], norm(row["Álbum"])))
     return {key: next(iter(items)) for key, items in records.items() if len(items) == 1}
 
@@ -87,11 +92,20 @@ def _catalogue(row):
     )
 
 
-def _prefer(a, b, metadata, song):
+def prefer_catalogue_release(a, b, metadata, song):
     """Return the reason for preferring a over b, or abstain."""
     if not _catalogue(a) or a["_main_title"] != b["_main_title"]:
         return None
-    if guest(a["title"]) != guest(b["title"]):
+    guests = guest(a["title"]), guest(b["title"])
+    if guests[0] != guests[1] and all(guests):
+        return None
+    if guests[0] != guests[1] and (
+        guest(song)
+        or guest(metadata.get("artist") or "")
+        or norm(a["album"]) != norm(b.get("album") or "")
+        or not _catalogue(b)
+        or a["artist_ids"] != b["artist_ids"]
+    ):
         return None
     for key in ("artist_ids", "recording_id", "language"):
         if a.get(key) and b.get(key) and a[key] != b[key]:
@@ -125,19 +139,17 @@ def _prefer(a, b, metadata, song):
     dated = all(re.fullmatch(r"(?:19|20)\d\d", year) for year in years)
     if dated and years[0] > years[1]:
         return None
-    if a.get("_catalogue_reference") and not _COLLECTION.search(album):
-        return "corroborated_release"
-    if b.get("_catalogue_reference") and not _COLLECTION.search(other):
-        return None
     if not tags and other_tags and not _COLLECTION.search(album):
-        if (gap <= 5 and release_key(album) == release_key(other)) or (
+        if (gap <= 8 and release_key(album) == release_key(other)) or (
             dated and years[0] < years[1]
         ):
             return "standard_release"
     if tags != other_tags:
         return None
     if album == other:
-        if a["_source"] == b["_source"]:
+        if a["_source"] == b["_source"] and (
+            not a.get("album_id") or a["album_id"] != b.get("album_id")
+        ):
             return None
         if gap > 3 or (dated and years[0] != years[1]):
             return None
@@ -150,11 +162,56 @@ def _prefer(a, b, metadata, song):
 
         return "catalogue_duration" if key(a) < key(b) else None
     if not _COLLECTION.search(album):
-        if _COLLECTION.search(other):
+        if _COLLECTION.search(other) and gap <= 5:
             return "album_before_collection"
         if dated and years[0] < years[1] and gap <= 5:
             return "earlier_release"
     return None
+
+
+def _corroborated_reference(judged, metadata, song, threshold, votes):
+    choices = [row for row in judged if row.get("_catalogue_reference")]
+    if len(choices) != 1:
+        return None
+    winner = choices[0]
+    directed = votes & {"A", "B"}
+    requested_album = norm(metadata.get("album") or winner.get("_reference_album") or "")
+    if (
+        not _catalogue(winner)
+        or not _safe(winner, threshold)
+        or (directed and winner.get("_decision_finalist") not in directed)
+        or (requested_album and norm(winner["album"]) != requested_album)
+        or set(winner.get("_edition_tags") or ()) != set(edition_tags(song, requested_album))
+    ):
+        return None
+    gates = winner.get("_decision_failed_gates")
+    if winner.get("_decision_approved") and gates == []:
+        return winner
+    if gates == ["conflicting_releases"] and winner.get("_release_conflict") and any(
+        winner.get("_conflict_with") == media_id(peer) for peer in judged if peer is not winner
+    ):
+        return winner
+    return None
+
+
+def _resolve(winner, pair, judged, reason, ground, votes):
+    comparison = winner.get("_decision_comparison") or {"votes": votes}
+    comparison.update(result=ground, abstention=reason)
+    winner.update(
+        _decision_comparison=comparison,
+        _decision_failed_gates=[],
+        _decision_eligible=True,
+        _decision_approved=True,
+        _release_conflict=False,
+        _edition_risk=False,
+        _fp_risk=True,
+        _composite_score=round(winner["_decision_score"] * 100),
+    )
+    winner["_resolved_peers"] = [
+        (platform(row), media_id(row)) for row in pair if row is not winner
+    ]
+    judged.insert(0, judged.pop(judged.index(winner)))
+    return winner
 
 
 def resolve_catalogue(judged, metadata, song, threshold, reason):
@@ -165,8 +222,9 @@ def resolve_catalogue(judged, metadata, song, threshold, reason):
             r.get("_decision_approved") and not r.get("_decision_failed_gates") for r in pair
         ):
             return None
-        votes = set((pair[0].get("_decision_comparison") or {}).get("votes", []))
-        if not votes or votes - {"unknown", "equivalent", "A", "B"} or {"A", "B"} <= votes:
+        votes = (pair[0].get("_decision_comparison") or {}).get("votes", [])
+        directions = set(votes) & {"A", "B"}
+        if not votes or set(votes) - {"unknown", "equivalent", "A", "B"} or len(directions) > 1:
             return None
     elif reason == "conflicting_releases":
         pair = [r for r in judged if r.get("_release_conflict")]
@@ -178,27 +236,28 @@ def resolve_catalogue(judged, metadata, song, threshold, reason):
             for r in pair
         ):
             return None
-        votes = set()
+        votes = []
+        directions = set()
     else:
         return None
+    # The audit documents the exact release independently of the rival listings.
+    # A model comparison can be inconclusive between two reposts while a third,
+    # corroborated catalogue entry is blocked only by the release conflict.
+    if winner := _corroborated_reference(judged, metadata, song, threshold, set(votes)):
+        for row in judged:
+            if row is not winner and row.get("_decision_eligible"):
+                row["_decision_failed_gates"] = ["uncorroborated_release"]
+                row["_decision_approved"] = row["_decision_eligible"] = False
+                row["_composite_score"] = 0
+        return _resolve(winner, pair, judged, reason, "corroborated_release", votes)
     if not all(_safe(r, threshold) for r in pair):
         return None
     for winner in pair:
-        if votes & {"A", "B"} and winner.get("_decision_finalist") not in votes:
+        if directions and winner.get("_decision_finalist") not in directions:
             continue
-        grounds = [_prefer(winner, r, metadata, song) for r in pair if r is not winner]
+        grounds = [
+            prefer_catalogue_release(winner, r, metadata, song) for r in pair if r is not winner
+        ]
         if all(grounds):
-            comparison = winner.setdefault("_decision_comparison", {"votes": []})
-            comparison.update(result=grounds[0], abstention=reason)
-            winner.update(
-                _decision_failed_gates=[],
-                _decision_eligible=True,
-                _decision_approved=True,
-                _release_conflict=False,
-                _edition_risk=False,
-                _fp_risk=True,
-                _composite_score=round(winner["_decision_score"] * 100),
-            )
-            judged.insert(0, judged.pop(judged.index(winner)))
-            return winner
+            return _resolve(winner, pair, judged, reason, grounds[0], votes)
     return None

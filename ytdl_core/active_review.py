@@ -33,7 +33,16 @@ def capture_competition(ranked):
             continue
         best, second = nlargest(2, by_id.values(), key=lambda r: r[field])
         for row in by_id.values():
-            _record_gap(row, second if row is best else best, field)
+            runner = second if row is best else best
+            peers = row.get("_resolved_peers")
+            if peers and (platform(runner), media_id(runner)) in peers:
+                runner = max(
+                    (other for key, other in by_id.items() if other is not row and key not in peers),
+                    key=lambda r: r[field],
+                    default=None,
+                )
+            if runner is not None:
+                _record_gap(row, runner, field)
 
 
 def _record_gap(row, runner, field):
