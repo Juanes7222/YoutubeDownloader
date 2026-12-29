@@ -200,16 +200,16 @@ def trace_selection(ranked, winner, threshold):
     trace["selected"] = media_id(winner)
     trace["source"] = platform(winner)
     trace["editions"] = winner.get("_edition_tags", [])
+    comparison = winner.get("_decision_comparison") or {}
     if winner.get("_confirmed"):
         trace["basis"] = "selección humana"
-    elif (winner.get("_decision_comparison") or {}).get("abstention") or (
-        winner.get("_decision_comparison") or {}
-    ).get("result") in {
+    elif comparison.get("abstention") or comparison.get("result") in {
         "fingerprint_match",
         "same_listing",
         "equivalent",
     }:
-        trace["basis"] = reason_text(winner["_decision_comparison"]["result"])
+        trace["resolution"] = comparison["result"]
+        trace["basis"] = reason_text(comparison["result"])
     elif winner.get("_decision_evaluated"):
         trace["basis"] = "evaluación del modelo"
     else:

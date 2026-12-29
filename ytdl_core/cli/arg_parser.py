@@ -314,7 +314,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ignore the local album index",
     )
     references = search.add_mutually_exclusive_group()
-    audit = Path("song_audit/audit.csv")
+    audit = Path("auditoria_song/auditoria.csv")
     references.add_argument(
         "--catalogue-references",
         type=Path,
@@ -813,7 +813,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     operations.add_argument(
         "--review-scope", choices=("partial", "full"),
-        help="TUI manual review: alerts and failures (partial) or all requests (full)",
+        help="TUI manual review: alerts and failures (partial, default) or all requests (full)",
     )
     operations.add_argument(
         "--active-review",

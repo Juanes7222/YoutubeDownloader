@@ -192,6 +192,33 @@ def test_competition_flags_close_disagreement_without_relabelling():
     assert "_competition" not in veto
 
 
+def test_equivalent_publication_is_not_a_competing_recording():
+    winner = dict(id="winner", recording_id="same", _composite_score=100)
+    peer = dict(winner, id="peer", _composite_score=99)
+    other = dict(winner, id="other", recording_id="different", _composite_score=70)
+    capture_competition([(r, 0, {}) for r in (winner, peer, other)])
+    assert winner["_competition"]["runner"] == "youtube:other"
+    assert not winner["_competition"]["close"]
+
+
+def test_transfer_tries_same_recording_first_and_retains_the_initial_failure(tmp_path):
+    dl = MusicDownloader(config=Config())
+    primary = dict(id="winner", url="u", recording_id="same")
+    other = dict(id="other", url="v", recording_id="different", _composite_score=170)
+    peer = dict(id="peer", url="w", recording_id="same", _composite_score=150)
+    result = DownloadResult("Artist", "Song", initial_candidate_id="winner")
+    final = tmp_path / "final"
+    with (
+        patch.object(dl, "_fingerprint_check", return_value=(False, 0.0, None, "disabled")),
+        patch("ytdl_core.core.execute_download", side_effect=[(None, "HTTP Error 403"), (final, "")]) as transfer,
+    ):
+        path, _, used = fetch(dl, tmp_path, primary, [other, peer], result)
+    assert path == final and used is peer
+    assert [call.args[0] for call in transfer.call_args_list] == ["u", "w"]
+    dl._adopt_candidate(result, used)
+    assert result.selection_trace["primary_transfer_failure"] == "http_403"
+
+
 def test_active_queue_diversifies_and_preserves_manual_labels():
     def candidate(artist, song, p=0.5, path="track"):
         return dict(

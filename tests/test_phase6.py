@@ -11,7 +11,7 @@ import pytest
 from tools.compare_selection import compare
 
 from ytdl_core.active_review import expected_gain, prioritize
-from ytdl_core.adaptive import plan_queries, trace_selection
+from ytdl_core.adaptive import plan_queries, reason_text, trace_selection
 from ytdl_core.cli import main
 from ytdl_core.cli.arg_parser import parse_args
 from ytdl_core.cli.dry_run import preview_search
@@ -237,6 +237,56 @@ def test_learning_gain_falls_as_feedback_accumulates():
     assert prioritize(candidates, rules)[0]["channel_gain"] < 1
     result = DownloadResult(ARTIST, SONG, selection_trace={"competition": {"disagreement": True}})
     assert MusicDownloader._needs_review(None, result)
+
+
+def test_review_requires_a_close_disagreement_or_other_uncertainty():
+    dl = MusicDownloader(config=Config())
+    result = DownloadResult(ARTIST, SONG, decision_probability=0.91, decision_threshold=0.35)
+    entry = dict(_decision_probability=0.91, _decision_threshold=0.35)
+    competition = {"disagreement": True, "close": False}
+    result.selection_trace["competition"] = competition
+    dl._apply_decision(result, entry)
+    assert not result.decision_needs_review
+    dl._apply_decision(result, dict(
+        entry, _decision_provider="Decider", _decision_approved=True,
+        _title_similarity=1, _fp_risk=True,
+    ))
+    assert not result.decision_needs_review
+    competition["close"] = True
+    dl._apply_decision(result, entry)
+    assert result.decision_needs_review
+    result.selection_trace["resolution"] = "corroborated_release"
+    dl._apply_decision(result, dict(entry, _fp_risk=True))
+    assert not result.decision_needs_review
+    dl._apply_decision(result, dict(entry, _audio_evidence={"reason": "different"}))
+    assert result.decision_needs_review
+
+
+@pytest.mark.parametrize("catalogue", [False, True])
+def test_old_alerts_are_reassessed_in_the_review_queue(tmp_path, catalogue):
+    path = tmp_path / "existing.mp3"
+    path.touch()
+    entry = dict(
+        status="downloaded", file_path=str(path), decision_provider="decider", decision_contract=7,
+        source_title=SONG, final_candidate_id="existing",
+        decision_needs_review=True, decision_stable=True, decision_probability=0.91,
+        decision_threshold=0.35, duration_verified=True, decision_failed_gates=[],
+        fallback_used=not catalogue, fingerprint_label="disabled (alternate candidate)",
+        selection_snapshot={"features": {"edition_risk": 0}},
+        selection_trace={
+            "basis": reason_text("corroborated_release") if catalogue else "sustitución",
+            "editions": [], "competition": {"disagreement": True, "close": False},
+        },
+    )
+    args = SimpleNamespace(output=tmp_path, format="mp3", review_only_suspects=True, active_review=False)
+    pair = (ARTIST, SONG)
+    key = "::".join(pair)
+    _, pending = library(args, Config(), {ARTIST: [SONG]}, entries={key: entry})
+    assert not pending
+    assert entry["decision_needs_review"] is True
+    entry["audio_evidence"] = {"reason": "different"}
+    _, pending = library(args, Config(), {ARTIST: [SONG]}, entries={key: entry})
+    assert pending[pair]["suspect"]
 
 
 def test_compare_requires_same_manifest_and_preserves_unknowns():

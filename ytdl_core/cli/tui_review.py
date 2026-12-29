@@ -259,9 +259,7 @@ class ReviewPass:
         self.history = history
         source = str(args.file.resolve()) if args.file else json.dumps(songs, sort_keys=True)
         self.key = "review:" + sha256(source.encode()).hexdigest()
-        self.scope = getattr(args, "review_scope", None) or (
-            "full" if args.review and not args.review_only_suspects else "partial"
-        )
+        self.scope = getattr(args, "review_scope", None) or "partial"
         self.items = {}
         self.done = {}
         self.closed = {}

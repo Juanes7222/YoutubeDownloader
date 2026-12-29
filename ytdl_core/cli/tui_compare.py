@@ -22,7 +22,14 @@ from textual.widgets import Button, DataTable, Input, Static
 
 from ..adaptive import EDITIONS, reason_text
 from ..editions import edition_tags
-from ..matching import media_id, platform, playlist_release_conflict, rule_key, title_parts
+from ..matching import (
+    media_id,
+    platform,
+    playlist_release_conflict,
+    rule_key,
+    split_artist_byline,
+    title_parts,
+)
 from ..utils import format_duration, normalize_title
 from .manual import (
     candidate_url,
@@ -320,7 +327,8 @@ def card(row, explain, accent, other=None, request=None, width=44):
         lines += [""] * max(0, len(wrap(peer)) - len(lines))
         out.append(("\n" + " " * 11).join(lines) + "\n", "bold" if differs else "")
     if request and row.get("title"):
-        exact = normalize_title(row["title"]) == normalize_title(request[1])
+        title, _ = split_artist_byline(request[0], row["title"])
+        exact = normalize_title(title) == normalize_title(request[1])
         out.append(
             "✓ Título solicitado\n" if exact else "≠ Título diferente\n",
             accent if exact else "yellow",

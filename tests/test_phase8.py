@@ -9,7 +9,7 @@ import pytest
 from tools.phase8_manifest import adjusted, catalogue, encode, sample
 from tools.phase8_results import compare, validate
 
-DATA = Path(__file__).resolve().parents[1] / "song_audit" / "phase_8"
+DATA = Path(__file__).resolve().parents[1] / "auditoria_song" / "fase8"
 
 
 def load(name):
@@ -17,18 +17,18 @@ def load(name):
 
 
 def test_frozen_benchmark_is_disjoint_and_blind():
-    references = load("references.json")
+    references = load("referencias.json")
     ids = sample(references)
-    assert ids == load("sample.json")
+    assert ids == load("muestra.json")
     assert 386 in ids
     assert (
         len(references)
         == len({r["id"] for r in references})
         == len({r["apple_id"] for r in references})
     )
-    pending = set(load("input.json"))
+    pending = set(load("entrada.json"))
     assert not pending.intersection(r["number"] for r in references)
-    cases = json.loads(gzip.decompress((DATA / "candidates.json.gz").read_bytes()))
+    cases = json.loads(gzip.decompress((DATA / "candidatos.json.gz").read_bytes()))
     assert {r["number"] for r in cases if r["expected"] is None} == pending
     assert {r["number"] for r in cases if r["expected"]} == set(ids)
     assert not any(r.get("rule") or r.get("reference") for r in cases)
@@ -69,11 +69,11 @@ def test_catalogue_requires_matching_album_and_unique_ids():
 
 
 def test_replay_summaries_exclude_unlabelled_requests():
-    reports = json.loads(gzip.decompress((DATA / "results.json.gz").read_bytes()))
-    recorded = load("metrics.json")
-    raw = gzip.decompress((DATA / "candidates.json.gz").read_bytes())
+    reports = json.loads(gzip.decompress((DATA / "resultados.json.gz").read_bytes()))
+    recorded = load("metricas.json")
+    raw = gzip.decompress((DATA / "candidatos.json.gz").read_bytes())
     cases = json.loads(raw)
-    trials = adjusted(cases, load("adjustments.json"))
+    trials = adjusted(cases, load("ajustes.json"))
     for row in trials:
         original = next(c for c in cases if row["number"] == c["number"])
         assert original["expected"] is None and row["pool"] == original["pool"]

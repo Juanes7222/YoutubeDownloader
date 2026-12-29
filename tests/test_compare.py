@@ -9,7 +9,7 @@ from textual.widgets import Input, Select
 from ytdl_core.cli import manual
 from ytdl_core.cli.arg_parser import parse_args
 from ytdl_core.cli.tui import Dashboard
-from ytdl_core.cli.tui_compare import Compare, decisions
+from ytdl_core.cli.tui_compare import Compare, card, decisions
 from ytdl_core.cli.tui_events import TerminalEvents, snapshot
 from ytdl_core.cli.tui_session import History
 from ytdl_core.cli.tui_start import Launcher
@@ -30,6 +30,13 @@ ROW = dict(
     score=255,
 )
 OTHER = dict(ROW, id="4iUEq3VOHos", title="Otra edición")
+
+
+def test_title_match_ignores_requested_artist_byline_and_preserves_version():
+    row = dict(ROW, title=f"{PAIR[0]} - {PAIR[1]}")
+    assert "✓ Título solicitado" in card(row, False, "cyan", request=PAIR).plain
+    row["title"] += " (En vivo)"
+    assert "≠ Título diferente" in card(row, False, "cyan", request=PAIR).plain
 
 
 def test_provider_crash_keeps_candidates_for_manual_selection(tmp_path, monkeypatch):
@@ -281,6 +288,7 @@ def setup_test(folder, monkeypatch):
         [
             "--tui",
             "--review",
+            "--review-scope", "full",
             "--data",
             json.dumps(SONGS),
             "--output",

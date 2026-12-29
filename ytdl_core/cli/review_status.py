@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..active_review import stored_review_required
 from ..matching import media_id, platform, playlist_release_conflict, rule_key
 from ..state import PRESENT_STATUSES
 
@@ -55,7 +56,7 @@ def recording_alert(row, audit=None):
     if manually_confirmed(row):
         return False
     return bool(
-        row.get("decision_needs_review")
+        stored_review_required(row)
         or row.get("decision_failed_gates")
         or (row.get("audio_evidence") or {}).get("reason")
         or (not row.get("fingerprint_verified") and (row.get("fingerprint_confidence") or 0) > 0)

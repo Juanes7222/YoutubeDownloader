@@ -420,6 +420,8 @@ def _compare_finalists(client, state, judged, remaining, model, runs, audio=None
         judged[:2] = finalists
         return None
     if decision in ("A", "B"):
+        winner, other = judged[:2]
+        winner["_resolved_peers"] = [(platform(other), media_id(other))]
         return None
     # A single uncertain vote does not contradict the catalogue when both
     # listings document the same issue and every directional vote favours

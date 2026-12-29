@@ -23,6 +23,7 @@ from typing import Any, Optional
 import yt_dlp
 from rapidfuzz import fuzz
 
+from .active_review import capture_competition, ranking_disagreement_needs_review
 from .channels import ChannelTrust, channel_url_for
 from .config import Config
 from .recording import VERSION as RECORDING_CONTRACT
@@ -33,6 +34,7 @@ from .decision_questions import (
     provenance_signal,
 )
 from .downloader import download_partial, execute_download
+from .editions import same_recording, unresolved
 from .transfer import CAUSES, TransferControl, classify
 from .events import DownloaderEvents
 from .fingerprint import (
@@ -1596,7 +1598,10 @@ class MusicDownloader:
         when a replacement candidate was downloaded.
         """
         tried: set[str] = set()
-        candidates = [best] + [entry for entry, _, _ in (ranked or [])]
+        alternates = [entry for entry, _, _ in (ranked or [])]
+        if best is not None:
+            alternates.sort(key=lambda entry: not same_recording(best, entry))
+        candidates = [best, *alternates]
         uses_audio = self._uses_audio(artist, song)
         last_error = ""
         unverified_alternate = False
@@ -1691,6 +1696,8 @@ class MusicDownloader:
                     result.recording_id = attempt.recording_id
                     result.fingerprint_label = f"{label or 'no match'} (alternate candidate)"
                 return dl_file, "", (entry if index > 0 else None)
+            if index == 0 and (trace := getattr(result, "selection_trace", None)) is not None:
+                trace["primary_transfer_failure"] = classify(err)
             last_error = err
 
         if unverified_alternate:
@@ -1991,7 +1998,6 @@ class MusicDownloader:
             for s in self.sources:
                 self.events.on_no_results(artist, song, s)
         if ranked:
-            from .active_review import capture_competition
             from .adaptive import trace_selection
 
             capture_competition(ranked)
@@ -2225,7 +2231,9 @@ class MusicDownloader:
             from .adaptive import trace_selection
 
             replacement = trace_selection([], entry, 0)
-            for field in ("selected", "source", "editions", "competition", "signals", "basis"):
+            for field in (
+                "selected", "source", "editions", "competition", "signals", "basis", "resolution",
+            ):
                 result.selection_trace.pop(field, None)
                 if field in replacement:
                     result.selection_trace[field] = replacement[field]
@@ -2414,21 +2422,35 @@ class MusicDownloader:
         rather than an automatic download.
         """
         self._copy_decision(result, entry)
-        competition = result.selection_trace.get("competition") or {}
+        trace = result.selection_trace
+        competition = trace.get("competition") or {}
+        # The heuristic's proximity signal still requests a fingerprint. The
+        # final model verdict decides whether that proximity needs a person.
+        settled_by_model = (
+            entry.get("_decision_provider") == "Decider"
+            and entry.get("_decision_approved")
+            and entry.get("_title_similarity", 0) >= 0.88
+            and not unresolved(entry)
+        )
         result.decision_needs_review = self._needs_review(result) or bool(
             entry.get("_fp_risk")
-            and (not entry.get("_resolved_peers") or competition.get("close"))
+            and trace.get("resolution") != "corroborated_release"
+            and (competition.get("close") or not (entry.get("_resolved_peers") or settled_by_model))
         )
 
     def _needs_review(self, result: "DownloadResult") -> bool:
         """Whether a human should look at this pick before trusting it."""
-        competition = result.selection_trace.get("competition", {})
-        if competition.get("disagreement") or (result.audio_evidence or {}).get("reason"):
+        trace = result.selection_trace
+        competition = trace.get("competition") or {}
+        if (result.audio_evidence or {}).get("reason") or (
+            trace.get("resolution") != "corroborated_release"
+            and ranking_disagreement_needs_review(competition)
+        ):
+            return True
+        if result.decision_failed_gates or not result.decision_stable:
             return True
         if result.decision_threshold is None or result.decision_probability is None:
             return False
-        if result.decision_failed_gates or not result.decision_stable:
-            return True
         margin = self.config.DECISION_REVIEW_MARGIN
         probability = float(result.decision_probability)
         # Only just above threshold, or only just below it: either way the model

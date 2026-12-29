@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .adaptive import reason_text
+from .active_review import stored_review_required
 from .editions import edition_conflict
 from .matching import evidence, media_id, norm, platform, rule_key, title_conflict
 from .utils import strip_featuring
@@ -55,7 +56,7 @@ def audit_entries(state, rules):
             or (rule.get("youtube_id") and code == "youtube:" + rule["youtube_id"])
         )
         if not confirmed or "changed_id" in reasons:
-            if entry.get("decision_needs_review"):
+            if stored_review_required(entry):
                 reasons.append("unresolved")
             if (entry.get("audio_evidence") or {}).get("reason"):
                 reasons.append("audio_conflict")

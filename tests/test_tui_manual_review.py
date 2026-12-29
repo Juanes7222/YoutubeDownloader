@@ -68,8 +68,9 @@ def folder(tmp_path, monkeypatch):
 
 def open_session(folder, scope="partial", *, all_library=False):
     source = [] if all_library else ["song.json"]
+    scope_args = ["--review-scope", scope] if scope else []
     args = parse_args(
-        ["review", *source, "--tui", "--review-scope", scope, "--output", str(folder)]
+        ["review", *source, "--tui", *scope_args, "--output", str(folder)]
     )
     config = Config()
     config.SELECTION_RULES_PATH = str(folder / "rules.json")
@@ -607,7 +608,7 @@ def test_launcher_scope_and_keyboard_switch(folder):
             launcher.query_one("#folder").value = str(folder)
             await pilot.press("ctrl+enter")
         assert launcher.return_value.review_scope == "full"
-        app = open_session(folder)
+        app = open_session(folder, scope=None)
         async with app.run_test(size=(80, 24)) as pilot:
             assert titles(app) == ["Ausente", "Alerta", "Fallida", "Cola"]
             assert "0/4" in app.query_one("#progress").content.plain

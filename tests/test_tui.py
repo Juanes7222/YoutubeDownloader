@@ -204,7 +204,10 @@ def test_review_distinguishes_missing_files_from_recording_alerts(tmp_path):
     save_state({"downloads": records}, tmp_path, config.STATE_FILE)
 
     async def scenario():
-        app = Dashboard(make_args(tmp_path, "--review"), config, songs, TerminalEvents(), Mock())
+        app = Dashboard(
+            make_args(tmp_path, "--review", "--review-scope", "full"),
+            config, songs, TerminalEvents(), Mock(),
+        )
         async with app.run_test(size=(132, 38)):
             summary = app.home.query_one("#summary").content.plain
             assert "2 con alertas" in summary and "1 sin confirmar (opcional)" in summary

@@ -410,8 +410,8 @@ def test_new_set_is_disjoint_and_not_seeded_with_answers():
     from ytdl_core.matching import norm
 
     root = Path(__file__).resolve().parents[1]
-    audit = root / "song_audit"
-    new = json.loads(load_gz(audit / "phase_10/new_requests.json.gz"))
+    audit = root / "auditoria_song"
+    new = json.loads(load_gz(audit / "fase10/nuevas.json.gz"))
     old = historical(audit)
     source = songs_from_json(root / "song.json")
     previous_titles = {norm(t) for songs in source.values() for t in songs}

@@ -6,7 +6,51 @@ from collections import Counter
 from heapq import nlargest
 from math import log2
 
+from .adaptive import reason_text
+from .config import Config
+from .editions import same_recording
 from .matching import media_id, norm, platform, rule_key
+
+
+def ranking_disagreement_needs_review(competition):
+    return bool(competition.get("disagreement") and competition.get("close") is not False)
+
+
+def stored_review_required(entry):
+    """Read older flags using the available evidence about how the pick was made."""
+    if not entry.get("decision_needs_review"):
+        return False
+    score = entry.get("decision_probability")
+    threshold = entry.get("decision_threshold")
+    if (
+        entry.get("status") not in {"downloaded", "verified"}
+        or entry.get("decision_provider") != "decider"
+        or entry.get("decision_contract") != 7
+        or entry.get("decision_stable") is not True
+        or entry.get("duration_verified") is not True
+        or entry.get("decision_failed_gates") != []
+        or score is None
+        or threshold is None
+        or score < threshold + Config.DECISION_REVIEW_MARGIN
+        or (entry.get("audio_evidence") or {}).get("reason")
+        or (not entry.get("fingerprint_verified") and entry.get("fingerprint_confidence"))
+    ):
+        return True
+    trace = entry.get("selection_trace") or {}
+    if trace.get("basis") == reason_text("corroborated_release"):
+        return False
+    snapshot = entry.get("selection_snapshot") or {}
+    competition = trace.get("competition") or {}
+    # The old transfer fallback recomputed review from the alternate's own
+    # model verdict and competition, after the primary source failed.
+    return not (
+        entry.get("fallback_used")
+        and (entry.get("fingerprint_label") or "").endswith(" (alternate candidate)")
+        and competition.get("disagreement")
+        and competition.get("close") is False
+        and trace.get("editions") == []
+        and (snapshot.get("features") or {}).get("edition_risk") == 0
+    )
 
 
 def capture_competition(ranked):
@@ -34,10 +78,14 @@ def capture_competition(ranked):
         best, second = nlargest(2, by_id.values(), key=lambda r: r[field])
         for row in by_id.values():
             runner = second if row is best else best
-            peers = row.get("_resolved_peers")
-            if peers and (platform(runner), media_id(runner)) in peers:
+            peers = row.get("_resolved_peers") or ()
+            if (platform(runner), media_id(runner)) in peers or same_recording(row, runner):
                 runner = max(
-                    (other for key, other in by_id.items() if other is not row and key not in peers),
+                    (
+                        other for key, other in by_id.items()
+                        if other is not row and key not in peers
+                        and not same_recording(row, other)
+                    ),
                     key=lambda r: r[field],
                     default=None,
                 )
@@ -85,13 +133,14 @@ def priority(cand):
     if (entry.get("audio_evidence") or {}).get("reason"):
         score += 4
         reasons.append("conflicto de audio")
-    if competition.get("disagreement"):
+    review_required = stored_review_required(entry)
+    if ranking_disagreement_needs_review(competition) and review_required:
         score += 2
         reasons.append("desacuerdo de clasificación")
     if competition.get("close"):
         score += 2
         reasons.append("finalistas cercanos")
-    if entry.get("decision_needs_review"):
+    if review_required:
         score += 1
         reasons.append("revisión pendiente")
     p = entry.get("acceptance_probability")

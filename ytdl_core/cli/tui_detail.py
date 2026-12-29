@@ -7,6 +7,7 @@ from rich.text import Text
 from ..active_review import priority
 from ..adaptive import EDITIONS, reason_text
 from ..state import PRESENT_STATUSES
+from ..transfer import CAUSES
 from ..utils import format_duration
 from .review_status import (
     file_missing,
@@ -201,6 +202,14 @@ def details(
         if trace.get("catalogue_lookup"):
             field("ID recuperado de la auditoría", trace["catalogue_lookup"])
         field("Criterio", trace.get("basis"))
+        initial = row.get("initial_candidate_id")
+        if initial and row.get("final_candidate_id") and initial != row["final_candidate_id"]:
+            field("Primera opción", initial)
+            if trace.get("primary_transfer_failure"):
+                field(
+                    "Falló la descarga inicial",
+                    CAUSES.get(trace["primary_transfer_failure"], "Descarga fallida"),
+                )
         for check in trace.get("audio_checks", []):
             verdict = {
                 "match": "Coincide",
