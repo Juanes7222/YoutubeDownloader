@@ -141,7 +141,7 @@ def encode(cases):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    p.add_argument("--audit", type=Path, default=Path("auditoria_song"))
+    p.add_argument("--audit", type=Path, default=Path("song_audit"))
     p.add_argument("--index", type=Path, default=Path("artist-index.local.json"))
     p.add_argument("--captures", type=Path)
     p.add_argument(
@@ -150,28 +150,28 @@ def main():
     args = p.parse_args()
     args.folder.mkdir(parents=True, exist_ok=True)
     if args.adjusted:
-        cases = json.loads(gzip.decompress((args.folder / "candidatos.json.gz").read_bytes()))
-        amendments = json.loads((args.folder / "ajustes.json").read_text(encoding="utf8"))
+        cases = json.loads(gzip.decompress((args.folder / "candidates.json.gz").read_bytes()))
+        amendments = json.loads((args.folder / "adjustments.json").read_text(encoding="utf8"))
         args.adjusted.write_bytes(encode(adjusted(cases, amendments)))
         return
     rows = read_audit(args.audit)
-    cohort = args.folder / "entrada.json"
+    cohort = args.folder / "input.json"
     if not args.captures:
         if not cohort.exists():
             write_json_atomic(cohort, [int(r["Nº"]) for r in rows if r["Acción"] == "Revisar"])
         refs = catalogue(rows, load_index(args.index))
         ids = sample(refs)
-        write_json_atomic(args.folder / "referencias.json", refs)
-        write_json_atomic(args.folder / "muestra.json", ids)
+        write_json_atomic(args.folder / "references.json", refs)
+        write_json_atomic(args.folder / "sample.json", ids)
         print(len(refs), len(ids), len({r["artist"] for r in refs}), 386 in ids)
         return
-    refs = json.loads((args.folder / "referencias.json").read_text(encoding="utf8"))
-    ids = json.loads((args.folder / "muestra.json").read_text(encoding="utf8"))
+    refs = json.loads((args.folder / "references.json").read_text(encoding="utf8"))
+    ids = json.loads((args.folder / "sample.json").read_text(encoding="utf8"))
     cases = build(
         rows, refs, ids, args.captures, set(json.loads(cohort.read_text(encoding="utf8")))
     )
     raw = encode(cases)
-    (args.folder / "candidatos.json.gz").write_bytes(gzip.compress(raw, mtime=0))
+    (args.folder / "candidates.json.gz").write_bytes(gzip.compress(raw, mtime=0))
     print(len(cases), sum(len(row["pool"]) for row in cases), hashlib.sha256(raw).hexdigest())
 
 

@@ -1,14 +1,14 @@
 {
-  "name": "youtubedownloader2",
+  "name": "ytdl-core-jev",
   "version": "1.0.0",
-  "description": "Batch audio downloader with composite scoring, AcoustID fingerprint verification, and MusicBrainz enrichment.",
+  "description": "Jev decision-model bridge for the ytdl-core music downloader.",
   "type": "module",
   "scripts": {
     "jev": "node tools/jev.mts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["youtube", "music", "audio", "jev"],
+  "author": "Juanes7222",
+  "license": "MIT",
   "dependencies": {
     "ai": "^7.0.114"
   }

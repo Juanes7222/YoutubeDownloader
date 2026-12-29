@@ -65,7 +65,7 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--index", type=Path, default=Path("artist-index.local.json"))
     parser.add_argument(
-        "--base", type=Path, default=Path("auditoria_song/fase8/candidatos.json.gz")
+        "--base", type=Path, default=Path("song_audit/phase_8/candidates.json.gz")
     )
     args = parser.parse_args()
     cases = json.loads(gzip.decompress(args.base.read_bytes()))

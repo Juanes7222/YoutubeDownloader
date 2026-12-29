@@ -314,7 +314,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ignore the local album index",
     )
     references = search.add_mutually_exclusive_group()
-    audit = Path("auditoria_song/auditoria.csv")
+    audit = Path("song_audit/audit.csv")
     references.add_argument(
         "--catalogue-references",
         type=Path,

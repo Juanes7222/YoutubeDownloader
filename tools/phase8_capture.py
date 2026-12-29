@@ -17,7 +17,7 @@ FIELDS = "id title channel channel_id artists artist_ids artist_roles recording_
 
 
 def read_audit(folder):
-    with (folder / "auditoria.csv").open(encoding="utf-8-sig", newline="") as f:
+    with (folder / "audit.csv").open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f, delimiter=";"))
 
 

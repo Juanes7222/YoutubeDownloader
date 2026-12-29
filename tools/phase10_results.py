@@ -19,20 +19,20 @@ def load_gz(path):
 
 
 def historical(root):
-    old = json.loads(load_gz(root / "fase8/candidatos.json.gz"))
-    updates = {c["number"]: c for c in json.loads(load_gz(root / "fase9/ampliacion.json.gz"))}
+    old = json.loads(load_gz(root / "phase_8/candidates.json.gz"))
+    updates = {c["number"]: c for c in json.loads(load_gz(root / "phase_9/expanded_candidates.json.gz"))}
     return [updates.get(c["number"], c) for c in old]
 
 
 def previous(root):
-    runs = json.loads(load_gz(root / "fase9/resultados.json.gz"))
-    first = load_gz(root / "fase8/candidatos.json.gz")
+    runs = json.loads(load_gz(root / "phase_9/results.json.gz"))
+    first = load_gz(root / "phase_8/candidates.json.gz")
     before = validated(first, runs["phase9"])
     if "patch9" in runs:
         keys = {(r["artist"], r["song"]) for r in runs["patch9"]["decider"]["results"]}
         cases = [c for c in json.loads(first) if (c["artist"], c["song"]) in keys]
         before = overlay(before, validated(encode(cases), runs["patch9"]))
-    return overlay(before, validated(load_gz(root / "fase9/ampliacion.json.gz"), runs["catalog9"]))
+    return overlay(before, validated(load_gz(root / "phase_9/expanded_candidates.json.gz"), runs["catalog9"]))
 
 
 def controls():
@@ -92,9 +92,9 @@ def evaluation(cases, before, after, destination):
 def compare(folder, runs):
     root = folder.parent
     existing = historical(root)
-    fresh_raw = load_gz(folder / "nuevas.json.gz")
+    fresh_raw = load_gz(folder / "new_requests.json.gz")
     fresh = json.loads(fresh_raw)
-    labels = json.loads((folder / "nuevas.json").read_text(encoding="utf8"))
+    labels = json.loads((folder / "new_requests.json").read_text(encoding="utf8"))
     for c, r in zip(fresh, labels, strict=True):
         if c["expected"] != [r["id"]] or any(c[k] != r[k] for k in ("artist", "song", "number")):
             raise ValueError("New catalogue labels do not match the frozen input")
@@ -112,13 +112,13 @@ def compare(folder, runs):
         rerun = overlay(rerun, repeated)
         new = overlay(new, repeated)
     summary = {
-        "historical": evaluation(existing, old, rerun, folder / "historicas.csv"),
-        "new": evaluation(fresh, baseline, new, folder / "comparacion.csv"),
+        "historical": evaluation(existing, old, rerun, folder / "historical_cases.csv"),
+        "new": evaluation(fresh, baseline, new, folder / "comparison.csv"),
     }
     checks = controls()
     verified = validated(encode(checks), runs["qc10"])
     witt = validated(
-        (root / "fase8/control.json").read_text(encoding="utf8").encode(), runs["witt10"]
+        (root / "phase_8/control.json").read_text(encoding="utf8").encode(), runs["witt10"]
     )
     for name in MODELS:
         summary[name] = {
@@ -155,12 +155,12 @@ def main():
         (args.prepare / "hist10.json").write_bytes(encode(historical(args.folder.parent)))
         (args.prepare / "controls10.json").write_bytes(encode(controls()))
         return
-    path = args.folder / "resultados.json.gz"
+    path = args.folder / "results.json.gz"
     runs = read_runs(args.runs) if args.runs else json.loads(load_gz(path))
     summary = compare(args.folder, runs)
     if args.runs:
         path.write_bytes(gzip.compress(encode(runs), mtime=0))
-    (args.folder / "metricas.json").write_text(
+    (args.folder / "metrics.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )
 

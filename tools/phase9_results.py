@@ -137,17 +137,17 @@ def export(path, cases, stages):
 
 
 def comparison(folder, reports):
-    prev = folder.parent / "fase8"
-    raw = gzip.decompress((prev / "candidatos.json.gz").read_bytes())
+    prev = folder.parent / "phase_8"
+    raw = gzip.decompress((prev / "candidates.json.gz").read_bytes())
     cases = json.loads(raw)
-    original = json.loads(gzip.decompress((prev / "resultados.json.gz").read_bytes()))
+    original = json.loads(gzip.decompress((prev / "results.json.gz").read_bytes()))
     initial = validated(raw, original["phase8"])
     same = validated(raw, reports["phase9"])
     if "patch9" in reports:
         keys = {(r["artist"], r["song"]) for r in reports["patch9"]["decider"]["results"]}
         patch = encode([c for c in cases if (c["artist"], c["song"]) in keys])
         same = overlay(same, validated(patch, reports["patch9"]))
-    extra = gzip.decompress((folder / "ampliacion.json.gz").read_bytes())
+    extra = gzip.decompress((folder / "expanded_candidates.json.gz").read_bytes())
     additions = {c["number"]: c for c in json.loads(extra)}
     expanded = [additions.get(c["number"], c) for c in cases]
     for a, b in zip(cases, expanded, strict=True):
@@ -158,7 +158,7 @@ def comparison(folder, reports):
     if set(additions) - {c["number"] for c in cases}:
         raise ValueError("Unknown request")
     enlarged = overlay(same, validated(extra, reports["catalog9"]))
-    amendments = json.loads((prev / "ajustes.json").read_text(encoding="utf8"))
+    amendments = json.loads((prev / "adjustments.json").read_text(encoding="utf8"))
     corrected = encode(adjusted(cases, amendments))
     control = (prev / "control.json").read_text(encoding="utf8").encode()
     summary = {
@@ -176,7 +176,7 @@ def comparison(folder, reports):
         summary[key] = metrics(json.loads(manifest), run)
         export(folder / f"{key}.csv", json.loads(manifest), {"F9": run})
     export(
-        folder / "comparacion.csv", cases, {"F8": initial, "F9": same, "F9 + catálogo": enlarged}
+        folder / "comparison.csv", cases, {"F8": initial, "F9": same, "F9 + catálogo": enlarged}
     )
     return summary
 
@@ -186,14 +186,14 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--runs", type=Path)
     args = parser.parse_args()
-    archive = args.folder / "resultados.json.gz"
+    archive = args.folder / "results.json.gz"
     reports = (
         read_runs(args.runs) if args.runs else json.loads(gzip.decompress(archive.read_bytes()))
     )
     summary = comparison(args.folder, reports)
     if args.runs:
         archive.write_bytes(gzip.compress(encode(reports), mtime=0))
-    (args.folder / "metricas.json").write_text(
+    (args.folder / "metrics.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf8"
     )
 

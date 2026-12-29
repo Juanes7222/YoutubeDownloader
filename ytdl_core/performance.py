@@ -252,7 +252,7 @@ def print_history(folder, rules, console):
     usage = last["usage"]
     console.print(
         f"Último lote · {last['reviews']} para revisar · {usage.get('cached_pools', 0)} búsquedas en caché · "
-        f"{usage.get('model_cache_hits', 0)} evaluaciones reutilizadas"
+        f"{usage.get('model_cache_hits', 0)} evaluations reutilizadas"
     )
     console.print(
         f"{usage.get('model_questions_sent', 0)} preguntas enviadas · {usage.get('model_questions_saved', 0)} repetidas omitidas · "

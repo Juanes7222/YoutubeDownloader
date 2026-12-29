@@ -25,7 +25,7 @@ from ytdl_core.utils import normalize_title
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "playlists/abuela.json",
+    "playlists/grandmother.json",
     "song.json",
     "playlists/song2.json",
     "playlists/song3.json",

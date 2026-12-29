@@ -153,7 +153,7 @@ def main():
     parser.add_argument("--index", type=Path, default=Path("artist-index.local.json"))
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--paired", type=Path, help="Replay the frozen local answers (.json.gz)")
-    parser.add_argument("--audit", type=Path, default=Path("auditoria_song/auditoria.csv"))
+    parser.add_argument("--audit", type=Path, default=Path("song_audit/audit.csv"))
     args = parser.parse_args()
     config = Config()
     if args.audit.is_file():

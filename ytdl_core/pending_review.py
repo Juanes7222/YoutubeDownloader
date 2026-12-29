@@ -40,9 +40,9 @@ class Resolution:
 
 def load_pending_audit() -> dict[int, AuditRequest]:
     package = Path(__file__).resolve().parent
-    source = package / "data" / "pending-revision200.csv"
+    source = package / "data" / "pending-review_200.csv"
     if not source.is_file():
-        source = package.parent / "auditoria_song" / "revision200" / "pendientes.csv"
+        source = package.parent / "song_audit" / "review_200" / "pending.csv"
     requests: dict[int, AuditRequest] = {}
     with source.open(encoding="utf-8-sig", newline="") as stream:
         rows = csv.DictReader(stream, delimiter=";")

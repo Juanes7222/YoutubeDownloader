@@ -134,7 +134,7 @@ def export(folder, raw, runs, audit, filename):
     summary, selected = compare(raw, runs)
     table = []
     refs = {
-        r["number"]: r for r in json.loads((folder / "referencias.json").read_text(encoding="utf8"))
+        r["number"]: r for r in json.loads((folder / "references.json").read_text(encoding="utf8"))
     }
     consistent = []
     for c in json.loads(raw):
@@ -194,7 +194,7 @@ def export(folder, raw, runs, audit, filename):
 
     write_csv(folder / filename, table)
     if "before" in runs:
-        write_csv(folder / "revision_230.csv", [r for r in table if not r["ID de referencia"]])
+        write_csv(folder / "review_230.csv", [r for r in table if not r["ID de referencia"]])
         summary["duration_check"] = {
             "within_5s": len(consistent),
             "exact": {
@@ -213,7 +213,7 @@ def main():
     )
     args = parser.parse_args()
     folder = args.folder
-    archive = folder / "resultados.json.gz"
+    archive = folder / "results.json.gz"
     if args.runs:
         reports = {
             prefix: {
@@ -225,21 +225,21 @@ def main():
         }
     else:
         reports = json.loads(gzip.decompress(archive.read_bytes()))
-    raw = gzip.decompress((folder / "candidatos.json.gz").read_bytes())
-    amendments = json.loads((folder / "ajustes.json").read_text(encoding="utf8"))
+    raw = gzip.decompress((folder / "candidates.json.gz").read_bytes())
+    amendments = json.loads((folder / "adjustments.json").read_text(encoding="utf8"))
     trial = encode(adjusted(json.loads(raw), amendments))
     control = (folder / "control.json").read_text(encoding="utf8").encode()
     audit = {int(r["Nº"]): r for r in read_audit(folder.parent)}
     summary = {}
     for key, manifest, filename in [
-        ("phase8", raw, "comparacion.csv"),
-        ("adj", trial, "ajustes.csv"),
+        ("phase8", raw, "comparison.csv"),
+        ("adj", trial, "adjustments.csv"),
         ("witt", control, "control.csv"),
     ]:
         summary[key] = export(folder, manifest, reports[key], audit, filename)
     if args.runs:
         archive.write_bytes(gzip.compress(encode(reports), mtime=0))
-    (folder / "metricas.json").write_text(
+    (folder / "metrics.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
     )
 

@@ -65,7 +65,7 @@ def main():
     client.reuse_enabled = False
     try:
         rows = run(
-            client, json.loads((args.folder / "controles_audio.json").read_text(encoding="utf8"))
+            client, json.loads((args.folder / "audio_controls.json").read_text(encoding="utf8"))
         )
         report = dict(provider=args.provider, results=rows, transport=client.telemetry())
         (args.folder / f"audio_{args.provider}.json").write_text(
