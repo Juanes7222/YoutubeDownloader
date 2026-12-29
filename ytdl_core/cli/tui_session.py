@@ -26,7 +26,7 @@ from ..retry_queue import record_retry_queue
 from ..state import load_state, save_state
 from . import report_unverified
 from .dry_run import preview_search
-from .review_status import reviewed_entry
+from .review_status import rechecked_entry, reviewed_entry
 from .review import (
     _build_candidates,
     _feedback_lock,
@@ -126,7 +126,7 @@ def run_batch(args, config, dl, events, songs, retry=False):
         events.messages.put(("done", None, None))
 
 
-def library(args, config, songs, *, entries=None, history=None):
+def library(args, config, songs, *, entries=None, history=None, rechecks=None):
     if entries is None:
         entries = load_state(args.output, config.STATE_FILE)["downloads"]
     records = {}
@@ -134,7 +134,10 @@ def library(args, config, songs, *, entries=None, history=None):
     for key, entry in entries.items():
         if "::" in key:
             pair = tuple(key.split("::", 1))
-            row = reviewed_entry(entry, pair, config.SELECTION_RULES, history or {})
+            row = rechecked_entry(
+                entry, config.SELECTION_RULES.get(rule_key(*pair), {}), (rechecks or {}).get(pair)
+            )
+            row = reviewed_entry(row, pair, config.SELECTION_RULES, history or {})
             records[pair] = state["downloads"][key] = row
     pending = _build_candidates(
         state,
@@ -291,6 +294,9 @@ class History:
                 CREATE TABLE IF NOT EXISTS review_song_decisions (
                     artist TEXT NOT NULL, song TEXT NOT NULL, decision TEXT NOT NULL,
                     PRIMARY KEY(artist,song));
+                CREATE TABLE IF NOT EXISTS recording_rechecks (
+                    artist TEXT NOT NULL, song TEXT NOT NULL, signature TEXT NOT NULL,
+                    score REAL NOT NULL, PRIMARY KEY(artist,song));
                 CREATE TABLE IF NOT EXISTS remaining (
                     batch TEXT, artist TEXT, song TEXT, pid INTEGER, fmt TEXT,
                     PRIMARY KEY(batch,artist,song));
@@ -533,6 +539,30 @@ class History:
             except sqlite3.Error as e:
                 self.disable(e)
         return []
+
+    def rechecks(self):
+        if not self.db:
+            return {}
+        try:
+            return {
+                (artist, song): (signature, score)
+                for artist, song, signature, score in self.db.execute(
+                    "SELECT artist,song,signature,score FROM recording_rechecks"
+                )
+            }
+        except sqlite3.Error as exc:
+            self.disable(exc)
+            return {}
+
+    def save_recheck(self, pair, signature, score):
+        if not self.db:
+            raise ValueError("No se pudo guardar la reevaluación. El historial no está disponible.")
+        with self.db:
+            self.db.execute(
+                "INSERT INTO recording_rechecks VALUES (?,?,?,?) "
+                "ON CONFLICT(artist,song) DO UPDATE SET signature=excluded.signature, score=excluded.score",
+                (*pair, signature, score),
+            )
 
     def recent(self):
         if self.db:

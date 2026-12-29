@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from hashlib import sha256
+from pathlib import Path
+
 from ..active_review import stored_review_required
 from ..matching import media_id, platform, playlist_release_conflict, rule_key
 from ..state import PRESENT_STATUSES
@@ -39,6 +43,27 @@ def reviewed_entry(row, pair, rules, history):
         return row
     if manually_confirmed(row) or prior_choice(row, pair, rules, history):
         return dict(row, human_verified=True)
+    return row
+
+
+def recheck_signature(entry, rule):
+    """Bind an automatic verdict to this file, its original record and its request."""
+    from .manual import file_version
+
+    path = entry.get("file_path")
+    try:
+        version = file_version(Path(path)) if path else None
+    except OSError:
+        return None
+    if version is None:
+        return None
+    data = json.dumps([entry, rule, version], sort_keys=True, ensure_ascii=False)
+    return sha256(data.encode()).hexdigest()
+
+
+def rechecked_entry(row, rule, verdict):
+    if verdict and verdict[0] == recheck_signature(row, rule):
+        return dict(row, decision_needs_review=False, decision_failed_gates=[], recheck_score=verdict[1])
     return row
 
 

@@ -36,7 +36,7 @@ from ..state import load_state, save_state
 from ..matching import media_id, platform, rule_key
 from ..json_io import write_json_atomic
 from ..utils import format_duration, migrate_legacy_audio_path
-from .review_status import file_missing, recording_alert, recording_confirmed
+from .review_status import file_missing, rechecked_entry, recording_alert, recording_confirmed
 
 _ACTIONS = ("accept", "delete", "redownload", "fingerprint", "listen", "skip")
 
@@ -362,6 +362,19 @@ def run_interactive_review(
     output_dir = Path(output_dir)
     state = load_state(output_dir, dl.config.STATE_FILE)
     from ..library_audit import audit_entries
+    from .tui_session import History
+
+    if (output_dir / ".ytdl-history.sqlite3").is_file():
+        history = History(output_dir)
+        try:
+            for pair, verdict in history.rechecks().items():
+                key = "::".join(pair)
+                if key in state["downloads"]:
+                    state["downloads"][key] = rechecked_entry(
+                        state["downloads"][key], dl.config.SELECTION_RULES.get(rule_key(*pair), {}), verdict
+                    )
+        finally:
+            history.close()
 
     candidates = _build_candidates(
         state,

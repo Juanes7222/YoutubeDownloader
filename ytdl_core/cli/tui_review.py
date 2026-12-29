@@ -101,6 +101,8 @@ def reasons(item):
     if item["kind"] == "local":
         if manually_confirmed(item["row"]):
             return ["Elegida por ti"]
+        if item["row"].get("recheck_score") is not None:
+            return ["Reevaluada por Decider"]
         return ["Grabación confirmada" if recording_confirmed(item["row"]) else "Sin confirmar"]
     signals = item.get("reasons") or priority(item)[1]
     specific = [

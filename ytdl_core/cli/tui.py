@@ -380,6 +380,7 @@ class Dashboard(App[None]):
             else "Descarga"
         )
         self.running = self.closing = self.simple = self.expanded = self.zoom = False
+        self.rechecking = getattr(args, "recheck_alerts", False)
         self.focused_key: Any = None
         self.choice = self.filter_index = 0
         self.panel_width = 40
@@ -537,7 +538,7 @@ class Dashboard(App[None]):
                     "excluded": True,
                     "reason": SONG_DECISIONS[self.review.closed[pair]],
                 }
-        if not (self.args.dry_run or self.args.verify):
+        if not (self.args.dry_run or self.args.verify or self.rechecking):
             self.restore_review_downloads()
         self.full_positions = {pair: i for i, pair in enumerate(self.queue)}
         self.action_view(self.view, back=True)
@@ -557,6 +558,10 @@ class Dashboard(App[None]):
         self.note(f"{len(self.queue)} solicitudes únicas · {self.mode}")
         if self.history.error:
             self.note(self.history.error, True)
+        if self.rechecking:
+            self.last_review = "Preparando reevaluación con Decider"
+            self.summary()
+            self.run_worker(self.run_recheck_worker, group="recheck", thread=True)
         if not self.args.review and work and self.queue:
             reserved = (
                 self.review.downloads.keys()
@@ -630,6 +635,21 @@ class Dashboard(App[None]):
         self.run_worker(
             lambda: run_batch(self.args, self.config, self.dl, self.sink, songs, retry), thread=True
         )
+
+    def run_recheck_worker(self):
+        from .recheck import RecheckError, recheck_alerts
+
+        def progress(message):
+            self.sink.messages.put(("recheck_progress", None, message))
+
+        try:
+            message = recheck_alerts(
+                self.args, self.dl, self.songs, progress, stop=self.sink.stopped
+            )
+        except RecheckError as exc:
+            self.sink.messages.put(("recheck_done", None, (str(exc), True)))
+        else:
+            self.sink.messages.put(("recheck_done", None, (message, False)))
 
     def note(self, message, warn=False, display=True, persist=True):
         stamp = time.strftime("%H:%M:%S")
@@ -1020,7 +1040,9 @@ class Dashboard(App[None]):
                     not c["suspect"] and k not in self.review_done for k, c in self.pending.items()
                 )
                 bar.append(f"  ·  {optional} sin confirmar (opcional)", "dim")
-            if not self.review_enabled():
+            if self.rechecking:
+                bar = Text(plain(self.last_review), accent, no_wrap=True, overflow="ellipsis")
+            elif not self.review_enabled():
                 bar = Text(
                     "Solo consulta · Las decisiones se habilitan fuera de simulación, verificación o lotes activos.",
                     "dim",
@@ -1166,6 +1188,17 @@ class Dashboard(App[None]):
             if kind == "done":
                 finished = True
                 break
+            if kind == "recheck_progress":
+                self.last_review = value
+                self.summary()
+                continue
+            if kind == "recheck_done":
+                self.rechecking = False
+                self.last_review, failed = value
+                self.note(self.last_review, failed)
+                self.action_reload()
+                self.notify(plain(self.last_review), severity="error" if failed else "information")
+                continue
             if kind == "pools":
                 self.work.pools(*value)
                 continue
@@ -1318,7 +1351,8 @@ class Dashboard(App[None]):
         self.entries = load_state(self.args.output, self.config.STATE_FILE)["downloads"]
         self.manual_choices = self.history.manual_choices()
         self.records, self.pending = library(
-            self.args, self.config, self.songs, entries=self.entries, history=self.manual_choices
+            self.args, self.config, self.songs, entries=self.entries, history=self.manual_choices,
+            rechecks=self.history.rechecks(),
         )
         self.cached_layout = None
         attempts = {}
@@ -2481,7 +2515,9 @@ class Dashboard(App[None]):
             candidates = [*candidates, *self.review_candidates[search_key]]
         _stop_player(self.player)
         self.player = self.playing = None
-        readonly = (self.running or self.view == 4) and not live and (reviewing or not failure)
+        readonly = self.rechecking or (
+            (self.running or self.view == 4) and not live and (reviewing or not failure)
+        )
 
         def finish(outcome):
             if not outcome:
@@ -2802,7 +2838,7 @@ class Dashboard(App[None]):
 
     def review_enabled(self):
         return self.view == 2 and not (
-            self.running or self.closing or self.args.verify or self.args.dry_run
+            self.running or self.rechecking or self.closing or self.args.verify or self.args.dry_run
         )
 
     def action_scope(self, scope=None):

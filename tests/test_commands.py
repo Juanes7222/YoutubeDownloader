@@ -158,7 +158,10 @@ def test_list_reader(tmp_path):
 
 @pytest.mark.parametrize(
     "cmd",
-    ["download songs.json", "search songs.json", "review", "verify songs.json", "retry", "resume"],
+    [
+        "download songs.json", "search songs.json", "review", "verify songs.json", "retry", "resume",
+        "review songs.json --recheck-alerts --decider --tui",
+    ],
 )
 def test_interactive_main_uses_dashboard(cmd, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
@@ -172,13 +175,18 @@ def test_interactive_main_uses_dashboard(cmd, monkeypatch, tmp_path):
     monkeypatch.setattr(commands, "interactive_terminal", lambda: True)
     monkeypatch.setattr(sys, "argv", ["ytdl", *cmd.split(), "--output", str(tmp_path)])
     panel = Mock()
+    model = Mock()
     monkeypatch.setattr("ytdl_core.cli.tui.Dashboard", panel)
+    monkeypatch.setattr(cli, "DeciderServerManager", model)
     monkeypatch.setattr(cli, "MusicDownloader", Mock())
     monkeypatch.setattr(cli, "check_ffmpeg", Mock())
     cli.main()
     panel.return_value.run.assert_called_once_with()
     args, _, songs, *_ = panel.call_args.args
     assert args.tui
+    if args.recheck_alerts:
+        model.return_value.start.assert_called_once_with()
+        assert panel.call_args.args[4] is cli.MusicDownloader.return_value
     if cmd == "resume":
         assert args.format == "opus" and args.skip_existing and args.resume_session
     assert songs == ({} if cmd == "review" else {"Artist": ["Song"]})

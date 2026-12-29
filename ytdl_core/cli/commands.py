@@ -147,6 +147,7 @@ def command_help(cmd):
         print("  --review-scope partial|full    TUI · alertas y fallos o todas las canciones")
         print("  --active-review       Priorizar grabaciones dudosas")
         print("  --review-only-suspects    Mostrar solo archivos sospechosos")
+        print("  --recheck-alerts --decider    Reevaluar automáticamente los archivos con alerta")
     if cmd.name == "url":
         print("  --limit N             Máximo de vídeos")
         print("  --match-title REGEX   Incluir títulos coincidentes")
@@ -193,6 +194,11 @@ def interactive_terminal():
 
 
 def resolve_interface(parser, args):
+    if args.recheck_alerts:
+        if not (args.review and args.decider):
+            parser.error("--recheck-alerts requiere --review y --decider")
+        if args.compare_finalists or args.backfill_channels:
+            parser.error("--recheck-alerts usa únicamente los candidatos del historial local")
     incompatible = any(
         (
             args.quiet,

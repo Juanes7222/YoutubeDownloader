@@ -190,7 +190,7 @@ def details(
         field("También aparece en", " · ".join(audit["related"]))
     trace = row.get("selection_trace") or {}
     proposal = row.get("status") == "preview"
-    if trace:
+    if trace or row.get("recheck_score") is not None:
         section("DECISIÓN")
         if trace.get("proposed"):
             line("Primera opción pendiente de verificación", "yellow")
@@ -202,6 +202,8 @@ def details(
         if trace.get("catalogue_lookup"):
             field("ID recuperado de la auditoría", trace["catalogue_lookup"])
         field("Criterio", trace.get("basis"))
+        if row.get("recheck_score") is not None:
+            field("Reevaluada por Decider", f"{row['recheck_score']:.3f}")
         initial = row.get("initial_candidate_id")
         if initial and row.get("final_candidate_id") and initial != row["final_candidate_id"]:
             field("Primera opción", initial)

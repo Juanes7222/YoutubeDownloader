@@ -261,7 +261,7 @@ def main() -> None:
 
     if args.update_json and not args.file:
         raise SystemExit("--update-json requiere una lista en un archivo")
-    if not (args.dry_run or (args.review and tui)):
+    if not (args.dry_run or (args.review and tui) or args.recheck_alerts):
         check_ffmpeg(console)
     fpcalc_path = configure_fpcalc() if not (args.dry_run or args.review) else None
     if not tui:
@@ -317,7 +317,7 @@ def main() -> None:
     from ..utils import normalize_title
 
     config.ARTIST_REPERTOIRE = {normalize_title(a): titles for a, titles in songs.items()}
-    if tui and (args.dry_run or args.review):
+    if tui and (args.dry_run or (args.review and not args.recheck_alerts)):
         try:
             Dashboard(args, config, songs, TerminalEvents(), None, log_fh).run()
         finally:
@@ -618,6 +618,15 @@ def main() -> None:
                 )
         else:
             console.print("[green]  All songs verified successfully![/green]")
+
+    elif args.recheck_alerts:
+        from .recheck import run_recheck
+
+        try:
+            run_recheck(args, dl, songs, console)
+        finally:
+            if log_fh:
+                log_fh.close()
 
     elif getattr(args, "review", False):
         from .review import run_interactive_review

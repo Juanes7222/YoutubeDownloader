@@ -41,7 +41,7 @@ def _reject_provider_conflicts(parser: argparse.ArgumentParser, args: argparse.N
             continue
         if args.url:
             parser.error(f"{flag} cannot be used with --url")
-        if args.verify or args.repair or args.review:
+        if args.verify or args.repair or (args.review and not args.recheck_alerts):
             parser.error(f"{flag} cannot be combined with --verify, --repair, or --review")
         if args.dry_run:
             parser.error(f"{flag} cannot be used with --dry-run")
@@ -825,6 +825,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="In --review, only show files AcoustID matched to a different song "
         "(suspected wrong downloads).",
+    )
+    operations.add_argument(
+        "--recheck-alerts",
+        action="store_true",
+        help="Reevaluar con Decider los archivos con alerta usando los candidatos guardados",
     )
 
     operations.add_argument(
